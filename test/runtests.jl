@@ -1,4 +1,5 @@
 using EnergyModelsBase
+using EnergyModelsInvestments
 using EnergyModelsRenewableProducers
 using EnergyModelsRecedingHorizon
 using HiGHS
@@ -9,9 +10,11 @@ using TimeStruct
 import Interpolations
 
 const EMB = EnergyModelsBase
+const EMI = EnergyModelsInvestments
 const EMRP = EnergyModelsRenewableProducers
 const EMRH = EnergyModelsRecedingHorizon
 const POI = ParametricOptInterface
+const TS = TimeStruct
 
 @testset "RenewableProducers" verbose=true begin
     include("utils.jl")
