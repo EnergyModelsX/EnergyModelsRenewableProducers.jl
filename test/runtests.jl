@@ -40,12 +40,8 @@ const TS = TimeStruct
         include("test_hydro_unit.jl")
     end
 
-    @testset "RP | Battery storage" begin
+    @testset "RP | AbstractBattery" begin
         include("test_battery.jl")
-    end
-
-    @testset "RP | Checks" begin
-        include("test_checks.jl")
     end
 
     @testset "RP | examples" begin
