@@ -30,6 +30,10 @@ const TS = TimeStruct
         include("test_detailed_hydro.jl")
     end
 
+    @testset "RP | HydroReservoir" begin
+        include("test_hydro_reservoir.jl")
+    end
+
     @testset "RP | HydroUnit" begin
         include("test_hydro_unit.jl")
     end

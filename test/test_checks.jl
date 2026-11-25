@@ -1,81 +1,6 @@
 # Set the global to true to suppress the error message
 EMB.TEST_ENV = true
 
-# Test that the fields of a HydroReservoir are correctly checked
-# - check_node(n::HydroReservoir, 𝒯, modeltype::EnergyModel)
-@testset "HydroReservoir" begin
-    using EnergyModelsInvestments
-    Water = ResourceCarrier("Water", 0.0)
-
-    # Function for setting up the case for testing a `HydroReservoir` node
-    function reservoir_case(;
-        level_cap = FixedProfile(50),
-        level_opex = FixedProfile(1),
-        level_inflow = OperationalProfile(fill(10, 10)),
-        data = ExtensionData[],
-    )
-
-        products = [Water]
-        # Creation of the node to be tested
-        reservoir = HydroReservoir{CyclicStrategic}(
-            "hydro_reservoir",
-            StorCapOpexFixed(level_cap, level_opex),
-            level_inflow,
-            Water,
-            data
-        )
-
-        nodes = [reservoir]
-
-        # Creation of the time structure and the used global data
-        op_per_strat = 8760.0
-        T = TwoLevel(2, 2, SimpleTimes(10,1); op_per_strat)
-        modeltype = InvestmentModel(
-            Dict(CO2 => FixedProfile(10)),
-            Dict(CO2 => FixedProfile(0)),
-            CO2,
-            0.07,
-        )
-
-        # Input data structure
-        case = Case(T, products, Vector[nodes], [Function[]])
-
-        return case, modeltype
-    end
-    # Function for creating the model of the case
-    function check_reservoir(; kwargs...)
-        case, modeltype = reservoir_case(; kwargs...)
-        return create_model(case, modeltype), case, modeltype
-    end
-
-    # Test that the default case passes the checks
-    @test isnothing(EMB.check_data(reservoir_case()..., true))
-
-    # Test that a wrong capacity is caught by the checks
-    @test_throws AssertionError check_reservoir(; level_cap=FixedProfile(-25))
-
-    # Test that a wrong fixed OPEX is caught by the checks
-    @test_throws AssertionError check_reservoir(; level_opex=FixedProfile(-5))
-    @test_throws AssertionError check_reservoir(; level_opex=OperationalProfile([10]))
-
-    # Test that a wrong inflow is caught by the checks
-    @test_throws AssertionError check_reservoir(; level_inflow=FixedProfile(-5))
-
-    # Test that providing wrong ScheduleConstraint is caught by the test
-    data = [ScheduleConstraint{EqualSchedule}(
-        Water, FixedProfile(10), FixedProfile(true), FixedProfile(2)
-    )]
-    @test_throws AssertionError check_reservoir(; data)
-    data = [ScheduleConstraint{EqualSchedule}(
-        Water, FixedProfile(-1), FixedProfile(true), FixedProfile(2)
-    )]
-    @test_throws AssertionError check_reservoir(; data)
-    data = [ScheduleConstraint{EqualSchedule}(
-        Water, FixedProfile(1), FixedProfile(true), FixedProfile(-10)
-    )]
-    @test_throws AssertionError check_reservoir(; data)
-end
-
 # Test that the fields of a HydroGate are correctly checked
 # - check_node(n::HydroGate, 𝒯, modeltype::EnergyModel)
 @testset "HydroGate" begin
@@ -230,12 +155,6 @@ end
     @test_throws AssertionError check_battery(; output=Dict(Power => 1.9))
     @test_throws AssertionError check_battery(; output=Dict(Power => -0.9))
     @test_throws AssertionError check_battery(; output=Dict(Power => 0.0))
-
-    # Test that a `ScheduleConstraint` on a non-hydro node is caught
-    data = [ScheduleConstraint{MinSchedule}(
-        Power, FixedProfile(0.5), FixedProfile(true), FixedProfile(2)
-    )]
-    @test_throws AssertionError check_battery(; data)
 
     # Test that a wrong battery life is caught
     @test_throws AssertionError check_battery(; cycles=-10)
