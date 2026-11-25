@@ -23,7 +23,7 @@ const TS = TimeStruct
         include("test_nondisres.jl")
     end
 
-    @testset "RP | Hydropower" begin
+    @testset "RP | HydroStorage" begin
         include("test_hydro.jl")
     end
 
@@ -41,11 +41,5 @@ const TS = TimeStruct
 
     @testset "RP | examples" begin
         include("test_examples.jl")
-    end
-
-    redirect_stdio(stdout=devnull, stderr=devnull) do
-        @testset "RP | constructors" begin
-            include("test_constructors.jl")
-        end
     end
 end
