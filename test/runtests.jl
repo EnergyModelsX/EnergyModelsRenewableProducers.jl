@@ -7,7 +7,6 @@ using JuMP
 using ParametricOptInterface
 using Test
 using TimeStruct
-import Interpolations
 
 const EMB = EnergyModelsBase
 const EMI = EnergyModelsInvestments
@@ -29,6 +28,10 @@ const TS = TimeStruct
 
     @testset "RP | Detailed hydropower" begin
         include("test_detailed_hydro.jl")
+    end
+
+    @testset "RP | HydroUnit" begin
+        include("test_hydro_unit.jl")
     end
 
     @testset "RP | Battery storage" begin
