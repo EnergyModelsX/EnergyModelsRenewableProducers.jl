@@ -4,7 +4,6 @@ using EnergyModelsRenewableProducers
 using EnergyModelsRecedingHorizon
 using HiGHS
 using JuMP
-using ParametricOptInterface
 using Test
 using TimeStruct
 
@@ -12,7 +11,6 @@ const EMB = EnergyModelsBase
 const EMI = EnergyModelsInvestments
 const EMRP = EnergyModelsRenewableProducers
 const EMRH = EnergyModelsRecedingHorizon
-const POI = ParametricOptInterface
 const TS = TimeStruct
 
 @testset "RenewableProducers" verbose=true begin
@@ -26,12 +24,12 @@ const TS = TimeStruct
         include("test_hydro.jl")
     end
 
-    @testset "RP | Detailed hydropower" begin
-        include("test_detailed_hydro.jl")
-    end
-
     @testset "RP | HydroReservoir" begin
         include("test_hydro_reservoir.jl")
+    end
+
+    @testset "RP | HydroGate" begin
+        include("test_hydro_gate.jl")
     end
 
     @testset "RP | HydroUnit" begin

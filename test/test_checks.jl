@@ -1,67 +1,6 @@
 # Set the global to true to suppress the error message
 EMB.TEST_ENV = true
 
-# Test that the fields of a HydroGate are correctly checked
-# - check_node(n::HydroGate, 𝒯, modeltype::EnergyModel)
-@testset "HydroGate" begin
-    using EnergyModelsInvestments
-    Water = ResourceCarrier("Water", 0.0)
-
-    # Function for setting up the case for testing a `HydroGate` node
-    function gate_case(;
-        cap = FixedProfile(50),
-        opex_fixed = FixedProfile(10),
-        data = ExtensionData[],
-    )
-        products = [Water]
-        # Creation of the node to be tested
-        nodes = [HydroGate(
-            "hydro_gate",
-            cap,
-            FixedProfile(0),
-            opex_fixed,
-            Water,
-            data,
-        )]
-
-        # Creation of the time structure and the used global data
-        op_per_strat = 8760.0
-        T = TwoLevel(2, 2, SimpleTimes(10,1); op_per_strat)
-        modeltype = InvestmentModel(
-            Dict(CO2 => FixedProfile(10)),
-            Dict(CO2 => FixedProfile(0)),
-            CO2,
-            0.07,
-        )
-
-        # Input data structure
-        case = Case(T, products, Vector[nodes], [Function[]])
-
-        return case, modeltype
-    end
-    # Function for creating the model of the case
-    function check_gate(; kwargs...)
-        case, modeltype = gate_case(; kwargs...)
-        return create_model(case, modeltype), case, modeltype
-    end
-
-    # Test that the default case passes the checks
-    @test isnothing(EMB.check_data(gate_case()..., true))
-
-    # Test that a wrong capacity is caught by the checks
-    @test_throws AssertionError check_gate(; cap=FixedProfile(-25))
-
-    # Test that a wrong fixed OPEX is caught by the checks
-    @test_throws AssertionError check_gate(; opex_fixed=FixedProfile(-5))
-    @test_throws AssertionError check_gate(; opex_fixed=OperationalProfile([10]))
-
-    # Test that providing wrong ScheduleConstraint is caught by the test
-    data = [ScheduleConstraint{EqualSchedule}(
-        Water, FixedProfile(10), FixedProfile(true), FixedProfile(2)
-    )]
-    @test_throws AssertionError check_gate(; data)
-end
-
 # Test that the fields of a `AbstractBattery` are correctly checked
 # - EMB.check_node(n::AbstractBattery, 𝒯, modeltype::EnergyModel, check_timeprofiles::Bool)
 # - check_battery_life(n::AbstractBattery, bat_life::CycleLife, 𝒯, modeltype::EnergyModel, check_timeprofiles::Bool)
