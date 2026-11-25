@@ -27,18 +27,6 @@ function element_optimize(el_mod_fun::Function, el_test_fun::Function; kwargs...
     return m, case, modeltype
 end
 
-# Dedicated subtype of `AbstractNonDisRES` for the check tests, as it only uses the default
-# checks of the abstract type
-struct TestNonDisRES <: EMRP.AbstractNonDisRES
-    id::Any
-    cap::TimeProfile
-    profile::TimeProfile
-    opex_var::TimeProfile
-    opex_fixed::TimeProfile
-    output::Dict{<:Resource,<:Real}
-    data::Vector{<:ExtensionData}
-end
-
 function small_graph(; source = nothing, sink = nothing, ops = SimpleTimes(24, 2))
 
     products = [Power, CO2]

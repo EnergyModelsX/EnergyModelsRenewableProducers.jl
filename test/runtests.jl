@@ -19,7 +19,7 @@ const TS = TimeStruct
 @testset "RenewableProducers" verbose=true begin
     include("utils.jl")
 
-    @testset "RP | Non-dispatchable renewable energy source" begin
+    @testset "RP | AbstractNonDisRES" begin
         include("test_nondisres.jl")
     end
 
