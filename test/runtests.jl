@@ -32,6 +32,10 @@ const TS = TimeStruct
         include("test_hydro_gate.jl")
     end
 
+    @testset "RP | ScheduleConstraint" begin
+        include("test_schedule_constraint.jl")
+    end
+
     @testset "RP | HydroUnit" begin
         include("test_hydro_unit.jl")
     end
