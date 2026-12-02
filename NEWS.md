@@ -18,6 +18,7 @@
   * `constraints_flow_out_pq` called in `constraints_flow_out` for flow related constraints.
   * `build_pq_constaints` kept as legacy function for PQ curves without methods.
 * Sped up model creation with `ScheduleConstraint`s.
+* Clean-up of the package.
 
 ### Documentation
 
