@@ -5,7 +5,7 @@ Hence, there are frequently breaking changes occurring, although we plan to keep
 This document is designed to provide users with information regarding how they have to adjust their models to keep compatibility to the latest changes.
 We will as well implement information regarding the adjustment of extension packages, although this is more difficult due to the vast majority of potential changes.
 
-## Adjustments from 0.7.x
+## Adjustments from 0.7.2
 
 ### PQ curves of [`HydroUnit`](@ref EnergyModelsRenewableProducers.HydroUnit) nodes
 
@@ -44,7 +44,7 @@ end
 Version 0.7 of `EnergyModelsBase` introduced both *storage behaviours* resulting in a rework of the individual approach for calculating the level balance as well as the potential to have charge and discharge capacities through *storage parameters*.
 
 !!! note
-    The legacy constructors for calls of the composite type of version 0.5 will be included at least until version 0.7.
+    The legacy constructors for calls of the composite type of version 0.5 are deprecated and will be removed in a future breaking release.
 
 ### [`HydroStor`](@ref)
 
