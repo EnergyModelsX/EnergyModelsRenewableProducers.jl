@@ -1170,6 +1170,125 @@ end
         end
     end
 
+    @testset "Receding horizon" begin
+        # Six periods of duration 1 with three horizons that optimize four and implement two
+        # periods. The battery has 20 cycles worth of usage (2 cycles of the level capacity
+        # of 10), of which 12 are used up at the start. The price is lowest in the odd
+        # periods and the savings per unit of level, 0.5 times the price of the even
+        # period, exceed the costs of the charge, price divided by 0.8, in all horizons.
+        # One discharge of 1.5 removes 3 units of level, so that every period discharges at
+        # most 3 units of level.
+        rh_modeltype = RecHorOperationalModel(
+            Dict(co2 => FixedProfile(100)),
+            Dict(co2 => FixedProfile(0)),
+            co2,
+        )
+        rh_𝒯 = TwoLevel(1, 1, SimpleTimes(ones(6)))
+        rh_ℋ = DurationHorizons([duration(t) for t ∈ rh_𝒯], 4, 2)
+        rh_kwargs = (;
+            behavior = RecedingAccumulating,
+            𝒯 = rh_𝒯,
+            level = StorCapOpexFixed(FixedProfile(10), FixedProfile(1)),
+            price = OperationalProfile([10, 100, 12, 90, 14, 80]),
+            modeltype = rh_modeltype,
+        )
+        rh_optimizer = optimizer_with_attributes(HiGHS.Optimizer, MOI.Silent() => true)
+
+        @testset "InitData of the usage - $(nameof(bat_type))" for bat_type ∈ bat_types
+            # The usage is provided through the `InitData` and not the field `init`
+            init_data = InitData(Dict(:stor_level => 0.0, :bat_prev_use => 12.0))
+            case, modeltype = bat_case(;
+                bat_type,
+                bat_life = CycleLife(2, 0.1, FixedProfile(5)),
+                data = ExtensionData[init_data],
+                rh_kwargs...,
+            )
+            case_rh = Case(
+                get_time_struct(case),
+                get_products(case),
+                get_elements_vec(case),
+                get_couplings(case),
+                Dict(:horizons => rh_ℋ),
+            )
+            results = redirect_stdio(stderr = devnull) do
+                run_model_rh(case_rh, modeltype, rh_optimizer)
+            end
+            η_in = 0.8
+
+            # Test the charge (the level is always charged in the cheapest period of the
+            # horizon that can use the remaining usage)
+            # Horizon 1: usage left of 20 - 12 = 8, charge of 6 units of level in period 1
+            #            for the discharges of 3 units in periods 2 and 4
+            # Horizon 2: level of 3 from horizon 1, discharged in period 4, and usage left
+            #            of 20 - 18 = 2, charged in period 3 for the discharge in period 6
+            # Horizon 3: no usage left
+            # - EMRP.constraints_usage_sp(m, n::AbstractBattery, prev_pers::PreviousPeriods{Nothing, Nothing, Nothing}, t_inv::TS.AbstractStrategicPeriod, modeltype::EMRH.RecHorEnergyModel)
+            exp_charge = [7.5, 0, 2.5, 0, 0, 0]
+            @test all(isapprox.(results[:stor_charge_use].y, exp_charge; atol = TEST_ATOL))
+
+            # Test the previous usage, which starts at the initial value of the first
+            # horizon and carries the value implemented in the previous horizon over
+            # Horizon 1: 12 + 6 in periods 1 and 2
+            # Horizon 2: 18 + 2 in periods 3 and 4
+            # Horizon 3: 20 in periods 5 and 6
+            # - EMRP.constraints_usage_sp(m, n::AbstractBattery, prev_pers::PreviousPeriods{Nothing, Nothing, Nothing}, t_inv::TS.AbstractStrategicPeriod, modeltype::EMRH.RecHorEnergyModel)
+            exp_prev = [18, 18, 20, 20, 20, 20]
+            @test all(isapprox.(results[:bat_prev_use].y, exp_prev; atol = TEST_ATOL))
+
+            # Test that the usage at the start of a horizon is the usage implemented at
+            # the end of the previous horizon, and that the first horizon starts at the
+            # initial usage
+            prev = results[:bat_prev_use].y
+            charge = results[:stor_charge_use].y
+            @test isapprox(prev[1] - η_in * charge[1], 12; atol = TEST_ATOL)
+            @test isapprox(prev[3] - η_in * charge[3], prev[2]; atol = TEST_ATOL)
+            @test isapprox(prev[5] - η_in * charge[5], prev[4]; atol = TEST_ATOL)
+        end
+
+        @testset "Check of the key of the usage - $(nameof(bat_type))" for bat_type ∈ bat_types
+            # Test that a `CycleLife` requires the key `:bat_prev_use` in the `InitData`
+            # - EMRP.check_usage_init(n::AbstractBattery, bat_life::CycleLife, 𝒯, modeltype::EMRH.RecHorEnergyModel)
+            EMB.TEST_ENV = true
+            bat_life = CycleLife(2, 0.1, FixedProfile(5))
+
+            # The check passes with the key, also if the field `init` is 0
+            init_data = InitData(Dict(:stor_level => 0.0, :bat_prev_use => 12.0))
+            case, modeltype = bat_case(;
+                bat_type,
+                bat_life,
+                data = ExtensionData[init_data],
+                rh_kwargs...,
+            )
+            @test isnothing(EMB.check_data(case, modeltype, false))
+
+            # The check throws without the key and without the `InitData`
+            init_data = StorageInitData(0.0)
+            case, modeltype = bat_case(;
+                bat_type,
+                bat_life,
+                data = ExtensionData[init_data],
+                rh_kwargs...,
+            )
+            @test_throws AssertionError EMB.check_data(case, modeltype, false)
+            case, modeltype = bat_case(; bat_type, bat_life, rh_kwargs...)
+            @test_throws AssertionError EMB.check_data(case, modeltype, false)
+
+            # The check throws for a negative usage and a usage above the cycles of the
+            # level capacity of 10
+            for usage ∈ [-1.0, 21.0]
+                init_data = InitData(Dict(:stor_level => 0.0, :bat_prev_use => usage))
+                case, modeltype = bat_case(;
+                    bat_type,
+                    bat_life,
+                    data = ExtensionData[init_data],
+                    rh_kwargs...,
+                )
+                @test_throws AssertionError EMB.check_data(case, modeltype, false)
+            end
+            EMB.TEST_ENV = false
+        end
+    end
+
     @testset "Investment model" begin
         @testset "With data" begin
             # Investments in the level capacity, which starts at 0, with a battery life of
