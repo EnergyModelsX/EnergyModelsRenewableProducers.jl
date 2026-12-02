@@ -19,6 +19,10 @@
   * `build_pq_constaints` kept as legacy function for PQ curves without methods.
 * Sped up model creation with `ScheduleConstraint`s.
 * Clean-up of the package.
+* New optional field `init` of `CycleLife` (accessor `usage_init`) for the number of equivalent full cycles before the first strategic period.
+  The existing constructor without `init` sets it to 0.
+* Batteries with `RecedingAccumulating` and a `CycleLife` carry their usage over between the horizons of `EnergyModelsRecedingHorizon`.
+  They require the key `:bat_prev_use` (previous usage in energy) in their `InitData`, *e.g.*, `InitData(Dict(:stor_level => 0.0, :bat_prev_use => 0.0))`, as `StorageInitData` only provides `:stor_level`.
 
 ### Documentation
 
