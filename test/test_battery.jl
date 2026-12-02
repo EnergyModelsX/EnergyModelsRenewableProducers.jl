@@ -231,6 +231,15 @@ end
             @test_throws AssertionError bat_model(; bat_life)
         end
 
+        # Test that the initial usage must not be negative
+        bat_life = CycleLife(3, 0.75, FixedProfile(5), -1)
+        @test_throws AssertionError bat_model(; bat_life)
+
+        # Test that the initial usage in equivalent full cycles must not exceed the number
+        # of cycles
+        bat_life = CycleLife(3, 0.75, FixedProfile(5), 4)
+        @test_throws AssertionError bat_model(; bat_life)
+
         # Test that the stack cost must be positive, also in a later strategic period
         bat_life = CycleLife(3, 0.75, StrategicProfile([5, 0]))
         @test_throws AssertionError bat_model(; bat_life)
@@ -323,6 +332,7 @@ end
             @test EMRP.degradation(n) == 0.75
             @test EMRP.stack_cost(n) == stack
             @test all(EMRP.stack_cost(n, t_inv) == stack[t_inv] for t_inv ∈ 𝒯ᴵⁿᵛ)
+            @test EMRP.usage_init(n) == 0
         end
 
         @testset "$(nameof(typeof(n))) - InfLife" for n ∈ nodes_inf
@@ -332,6 +342,7 @@ end
             @test isnothing(EMRP.degradation(n))
             @test isnothing(EMRP.stack_cost(n))
             @test all(isnothing(EMRP.stack_cost(n, t_inv)) for t_inv ∈ 𝒯ᴵⁿᵛ)
+            @test EMRP.usage_init(n) == 0
         end
 
         # Functions of EnergyModelsBase for a `Battery`
@@ -353,6 +364,13 @@ end
         @test isnothing(EMRP.degradation(InfLife()))
         @test isnothing(EMRP.stack_cost(InfLife()))
         @test all(isnothing(EMRP.stack_cost(InfLife(), t_inv)) for t_inv ∈ 𝒯ᴵⁿᵛ)
+        @test EMRP.usage_init(life) == 0
+        @test EMRP.usage_init(InfLife()) == 0
+
+        # The initial usage of a `CycleLife` with the field `init`
+        life_init = CycleLife(3, 0.75, stack, 2.5)
+        @test EMRP.usage_init(life_init) == 2.5
+        @test EMRP.usage_init(bat_node(Battery, CyclicStrategic, (args..., life_init))) == 2.5
         @test EMRP.reserve_up(nodes[2]) == [res_up]
         @test EMRP.reserve_down(nodes[2]) == [res_down]
     end
@@ -371,6 +389,22 @@ end
         CycleLife(3, 0.75, FixedProfile(5)),
     )
     data = ExtensionData[]
+
+    @testset "CycleLife" begin
+        # Test that the constructor without `init` sets an initial usage of 0
+        life_def = CycleLife(3, 0.75, FixedProfile(5))
+        life_ref = CycleLife(3, 0.75, FixedProfile(5), 0)
+        @test all(
+            getproperty(life_def, field) == getproperty(life_ref, field)
+        for field ∈ fieldnames(CycleLife))
+        @test life_def.init == 0
+
+        # Test that the constructor without `init` converts its arguments
+        life_conv = CycleLife(3.0, 1, FixedProfile(5))
+        @test isa(life_conv.cycles, Int) && life_conv.cycles == 3
+        @test isa(life_conv.degradation, Float64) && life_conv.degradation == 1
+        @test isa(life_conv.init, Float64) && life_conv.init == 0
+    end
 
     @testset "$(nameof(bat_type))" for bat_type ∈ bat_types
         fnames = fieldnames(bat_type)
@@ -456,14 +490,19 @@ end
             )
         for t_inv ∈ 𝒯ᴵⁿᵛ)
 
-        # Test that the previous usage is fixed to 0 in the first strategic period and the
+        # Test that the previous usage is fixed to the initial usage (`init` times the level
+        # capacity for a `CycleLife` and 0 otherwise) in the first strategic period and the
         # previous usage plus the usage over the previous strategic period in the following
         # ones, unless the stack is replaced
         # - EMRP.constraints_usage_sp(m, n::AbstractBattery, prev_pers::PreviousPeriods{Nothing, Nothing, Nothing}, t_inv::TS.AbstractStrategicPeriod, modeltype::EnergyModel)
         # - EMRP.constraints_usage_sp(m, n::AbstractBattery, prev_pers::PreviousPeriods{<:TS.AbstractStrategicPeriod, Nothing, Nothing}, t_inv::TS.AbstractStrategicPeriod, modeltype::EnergyModel)
         # - EMRP.replace_disjunct(m, n::AbstractBattery, bat_life::AbstractBatteryLife, prev_pers::PreviousPeriods, t_inv::TS.AbstractStrategicPeriod, modeltype::EnergyModel)
         @test is_fixed(m[:bat_prev_use_sp][n, first(𝒯ᴵⁿᵛ)])
-        @test var_prev_sp[first(𝒯ᴵⁿᵛ)] == 0
+        @test isapprox(
+            var_prev_sp[first(𝒯ᴵⁿᵛ)],
+            EMRP.usage_init(n) * capacity(level(n), first(𝒯ᴵⁿᵛ));
+            atol = TEST_ATOL,
+        )
         @test all(
             isapprox(
                 var_prev_sp[t_inv],
@@ -803,6 +842,94 @@ end
         @test all(
             isapprox(value(m[:bat_stack_replace_b][n, t_inv]), 0; atol = TEST_ATOL)
         for t_inv ∈ 𝒯ᴵⁿᵛ)
+    end
+
+    @testset "CycleLife with initial usage" begin
+        # Same battery life as `life_keep` after 0.3 equivalent full cycles, e.g., the usage
+        # of earlier years, which is an initial usage of 0.3 * 10 = 3 for the level capacity
+        # of 10
+        life_init = CycleLife(3, 0.75, FixedProfile(5), 0.3)
+        m, case, modeltype = bat_optimize(; bat_life = life_init)
+        n = get_nodes(case)[2]
+        𝒯 = get_time_struct(case)
+        𝒯ᴵⁿᵛ = strategic_periods(𝒯)
+
+        # Test the charge
+        # The constraints of `life_keep` change by the initial usage: the level capacity in
+        # Sp2, 10 - 0.25 * (3 + 2 * u1 + u2) >= u2, and the cycles, 3 * 10 >= 3 + 2 * u1 +
+        # 3 * u2. Both bind at the profit maximum, u1 = 6 and u2 = 5, so that Sp1 only
+        # charges the 6 units of level that are discharged in period 2 (a unit more in Sp1
+        # gains 10 but costs 15 in Sp2)
+        # Sp1: 6 units of level charged
+        # Sp2: 5 units of level charged
+        # - EMRP.constraints_usage_sp(m, n::AbstractBattery, prev_pers::PreviousPeriods{Nothing, Nothing, Nothing}, t_inv::TS.AbstractStrategicPeriod, modeltype::EnergyModel)
+        exp_val = StrategicProfile([
+            OperationalProfile([7.5, 0, 0]),
+            OperationalProfile([6.25, 0, 0]),
+        ])
+        @test all(
+            isapprox(value(m[:stor_charge_use][n, t]), exp_val[t]; atol = TEST_ATOL)
+        for t ∈ 𝒯)
+
+        # Test the change of the level and the level in Sp2
+        # Sp1: 0.8 * 7.5 = 6, discharge of 1.5 in period 2 gives -3 (the level capacity of
+        #      10 - 0.25 * (3 + 6) = 7.75 is not binding)
+        # Sp2: 0.8 * 6.25 = 5 and discharge of 1.25 gives -2.5; the level of 5 after
+        #      charging is pinned by the degraded capacity 10 - 0.25 * (3 + 2 * 6 + 5) = 5
+        # - EMRP.capacity_reduction(m, n::AbstractBattery, bat_life::CycleLife, 𝒯::TimeStructure, modeltype::EnergyModel)
+        exp_val = StrategicProfile([
+            OperationalProfile([6, -3, 0]),
+            OperationalProfile([5, -2.5, 0]),
+        ])
+        @test all(
+            isapprox(value(m[:stor_level_Δ_op][n, t]), exp_val[t]; atol = TEST_ATOL)
+        for t ∈ 𝒯)
+        t_inv_last = last(𝒯ᴵⁿᵛ)
+        exp_val = OperationalProfile([5, 0, 0])
+        @test all(
+            isapprox(value(m[:stor_level][n, t]), exp_val[t]; atol = TEST_ATOL)
+        for t ∈ t_inv_last)
+
+        # Test the usage and the previous usage
+        # Sp1: charge of 6 in period 1, previous usage of 0.3 * 10 = 3 from the initial usage
+        # Sp2: previous usage of 3 + 2 * 6 = 15 plus usage of 5
+        # - EMRP.constraints_usage_sp(m, n::AbstractBattery, prev_pers::PreviousPeriods{Nothing, Nothing, Nothing}, t_inv::TS.AbstractStrategicPeriod, modeltype::EnergyModel)
+        exp_val = StrategicProfile([6, 5])
+        @test all(
+            isapprox(value(m[:bat_use_sp][n, t_inv]), exp_val[t_inv]; atol = TEST_ATOL)
+        for t_inv ∈ 𝒯ᴵⁿᵛ)
+        exp_val = StrategicProfile([3, 15])
+        @test all(
+            isapprox(value(m[:bat_prev_use_sp][n, t_inv]), exp_val[t_inv]; atol = TEST_ATOL)
+        for t_inv ∈ 𝒯ᴵⁿᵛ)
+        exp_val = StrategicProfile([
+            OperationalProfile([9, 9, 9]),
+            OperationalProfile([20, 20, 20]),
+        ])
+        @test all(
+            isapprox(value(m[:bat_prev_use][n, t]), exp_val[t]; atol = TEST_ATOL)
+        for t ∈ 𝒯)
+
+        # Test that the cycles are used completely in Sp2, 3 * 10 = 15 + 3 * 5, while the
+        # bound in Sp1 is not binding, 3 * 10 > 3 + 2 * 6
+        # - EMRP.constraints_usage(m, n::AbstractBattery, 𝒯::TimeStructure, modeltype::EnergyModel)
+        @test isapprox(
+            EMRP.cycles(n) * value(m[:stor_level_inst][n, last(t_inv_last)]),
+            value(m[:bat_prev_use_sp][n, t_inv_last]) +
+            value(m[:bat_use_sp][n, t_inv_last]) * duration_strat(t_inv_last);
+            atol = TEST_ATOL,
+        )
+
+        # Test that the battery stack is not replaced
+        @test all(
+            isapprox(value(m[:bat_stack_replace_b][n, t_inv]), 0; atol = TEST_ATOL)
+        for t_inv ∈ 𝒯ᴵⁿᵛ)
+
+        # Test the objective
+        # Sp1: source 2360 without the battery + 150 for charging - 360 for discharging
+        #      = 2150, fixed OPEX 26
+        # Sp2: source 1980 + 187.5 - 225 = 1942.5, fixed OPEX 36
+        @test objective_value(m) ≈ -(2 * 2176 + 3 * 1978.5)
     end
 
     @testset "CycleLife with stack replacement" begin

@@ -266,8 +266,9 @@ end
 Function for creating the constraints on the previous usage of a generic
 [`AbstractBattery`](@ref) before the beginning of a strategic period.
 
-In the case of the first strategic period, it fixes the variable `bat_prev_use_sp` to 0. In
-all subsequent strategic periods, the previous usage is calculated.
+In the case of the first strategic period, it fixes the variable `bat_prev_use_sp` to the
+initial usage given by [`initial_usage`](@ref) (0 for a new battery). In all subsequent
+strategic periods, the previous usage is calculated.
 """
 function constraints_usage_sp(
     m,
@@ -277,7 +278,11 @@ function constraints_usage_sp(
     modeltype::EnergyModel,
 )
 
-    JuMP.fix(m[:bat_prev_use_sp][n, t_inv], 0; force=true)
+    JuMP.fix(
+        m[:bat_prev_use_sp][n, t_inv],
+        initial_usage(n, battery_life(n), t_inv, modeltype);
+        force=true,
+    )
 end
 function constraints_usage_sp(
     m,

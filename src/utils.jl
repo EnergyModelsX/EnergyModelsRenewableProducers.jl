@@ -273,6 +273,29 @@ capacity_max(n::AbstractBattery, t_inv, modeltype::EnergyModel) =
     capacity(level(n), t_inv) * cycles(n)
 
 """
+    initial_usage(n::AbstractBattery, bat_life::AbstractBatteryLife, t_inv, modeltype::EnergyModel)
+    initial_usage(n::AbstractBattery, bat_life::CycleLife, t_inv, modeltype::EnergyModel)
+
+Function for calculating the charged energy of an [`AbstractBattery`](@ref) before the
+first strategic period `t_inv`, *i.e.*, the initial value of the variable `bat_prev_use_sp`.
+
+When `bat_life` is an [`AbstractBatteryLife`](@ref) without usage dependent degradation, it
+returns 0.
+
+When `bat_life` is a [`CycleLife`](@ref), it returns the number of equivalent full cycles
+[`usage_init`](@ref) times the storage level capacity. It is the maximum storage level
+capacity if the node has investments in its `level`, as outlined in [`capacity_max`](@ref).
+"""
+initial_usage(
+    n::AbstractBattery,
+    bat_life::AbstractBatteryLife,
+    t_inv,
+    modeltype::EnergyModel,
+) = 0
+initial_usage(n::AbstractBattery, bat_life::CycleLife, t_inv, modeltype::EnergyModel) =
+    usage_init(bat_life) / cycles(bat_life) * capacity_max(n, t_inv, modeltype)
+
+"""
     get_var_inst(m, n::HydroReservoir, 𝒯::TimeStructure, data::ScheduleConstraint)
     get_var_inst(m, n::HydroGate, 𝒯::TimeStructure, data::ScheduleConstraint)
     get_var_inst(m, n::HydroUnit, 𝒯::TimeStructure, data::ScheduleConstraint)
