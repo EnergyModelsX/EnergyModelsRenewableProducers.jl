@@ -215,5 +215,26 @@ end
         @test all(EMRP.value(sched, t) == val[t] for t ∈ 𝒯)
         @test EMRP.resource(sched) == water
         @test all(EMRP.penalty(sched, t) == pen[t] for t ∈ 𝒯)
+
+        # Test that `VariableRef`s are only accepted in the field `value`, as created by
+        # `ParametricOptInterface` in `EnergyModelsRecedingHorizon`
+        m = Model()
+        @variable(m, x[1:4])
+        par = OperationalProfile(x)
+        sched = ScheduleConstraint{MaxSchedule}(water, FixedProfile(0.5), flag, pen)
+        EMRH.Accessors.@reset sched.value = par
+        @test isa(sched, ScheduleConstraint{MaxSchedule})
+        @test_throws ArgumentError EMRH.Accessors.@reset sched.flag = par
+        @test_throws ArgumentError EMRH.Accessors.@reset sched.penalty = par
+
+        # Test that `OperationalProfile`s in the fields `flag` and `penalty` are accepted
+        # without `ParametricOptInterface`
+        flag_new = OperationalProfile([false, true, true, false])
+        pen_new = OperationalProfile([1.0, 2.0, 3.0, 4.0])
+        EMRH.Accessors.@reset sched.flag = flag_new
+        EMRH.Accessors.@reset sched.penalty = pen_new
+        @test isa(sched, ScheduleConstraint{MaxSchedule})
+        @test all(EMRP.is_active(sched, t) == flag_new[t] for t ∈ 𝒯)
+        @test all(EMRP.penalty(sched, t) == pen_new[t] for t ∈ 𝒯)
     end
 end
