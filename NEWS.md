@@ -23,6 +23,7 @@
   The existing constructor without `init` sets it to 0.
 * Batteries with `RecedingAccumulating` and a `CycleLife` carry their usage over between the horizons of `EnergyModelsRecedingHorizon`.
   They require the key `:bat_prev_use` (previous usage in energy) in their `InitData`, *e.g.*, `InitData(Dict(:stor_level => 0.0, :bat_prev_use => 0.0))`, as `StorageInitData` only provides `:stor_level`.
+* An `OperationalProfile` in `flag` or `penalty` of a `ScheduleConstraint` now throws an `ArgumentError` in `EnergyModelsRecedingHorizon` with `ParametricOptInterface`, instead of a `MethodError`.
 
 ### Documentation
 
