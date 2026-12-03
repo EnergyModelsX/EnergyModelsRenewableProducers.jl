@@ -409,8 +409,9 @@ follows the requirements of the type.
 - None.
 
 ## Checks [`CycleLife`](@ref)
-- All fields must be positive.
+- The fields `cycles`, `degradation`, and `stack_cost` must be positive.
 - The value of the field `degradation` must be less than or equal to 1.
+- The field `init` is checked through [`check_usage_init`](@ref).
 - The value of the field `stack_cost` is required to be accessible through a
   `StrategicPeriod` as outlined in the function
   [`EMB.check_fixed_opex`](@extref EnergyModelsBase.check_fixed_opex).
@@ -443,6 +444,7 @@ function check_battery_life(
         degradation(bat_life) ≤ 1,
         "The value of the field `degradation` in the `CycleLife` must be smaller or equal to 1."
     )
+    check_usage_init(n, bat_life, 𝒯, modeltype)
 
     sc_prof = stack_cost(bat_life)
     if (isa(sc_prof, StrategicProfile) || isa(sc_prof, StrategicStochasticProfile)) &&
@@ -462,4 +464,26 @@ function check_battery_life(
             "must be positive."
         )
     end
+end
+
+"""
+    check_usage_init(n::AbstractBattery, bat_life::CycleLife, 𝒯, modeltype::EnergyModel)
+
+Check that the initial usage of the [`CycleLife`](@ref) of an [`AbstractBattery`](@ref) is feasible.
+
+## Checks
+- The value of the field `init` must be non-negative and less than or equal to the number of
+  cycles `cycles`, as the cycle limit in the first strategic period cannot be fulfilled otherwise.
+"""
+function check_usage_init(
+    n::AbstractBattery,
+    bat_life::CycleLife,
+    𝒯,
+    modeltype::EnergyModel,
+)
+    @assert_or_log(
+        0 ≤ usage_init(bat_life) ≤ cycles(bat_life),
+        "The value of the field `init` in the `CycleLife` must be in the range " *
+        "[0, `cycles`]."
+    )
 end

@@ -34,12 +34,14 @@ EMRP.has_degradation
 
 ```@docs
 EMRP.check_battery_life
+EMRP.check_usage_init
 ```
 
 ## [Utility functions](@id lib-int-met-util)
 
 ```@docs
 EMRP.capacity_max
+EMRP.initial_usage
 EMRP.linear_reformulation
 EMRP.multiplication_variables
 EMRP.previous_usage

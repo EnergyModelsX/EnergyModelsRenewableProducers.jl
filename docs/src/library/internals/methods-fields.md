@@ -49,6 +49,7 @@ EMRP.battery_life
 EMRP.cycles
 EMRP.degradation
 EMRP.stack_cost
+EMRP.usage_init
 EMRP.reserve_up
 EMRP.reserve_down
 ```

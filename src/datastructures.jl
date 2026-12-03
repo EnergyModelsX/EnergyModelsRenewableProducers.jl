@@ -877,12 +877,18 @@ number of cycles.
   of the battery.
 - **`stack_cost::TimeProfile`** is the relative cost for replacing a battery stack once it
   reached its maximum number of cycles.
+- **`init::Float64`** is the number of equivalent full cycles that the battery has already
+  completed before the first strategic period. It is optional and defaults to 0 (a new battery).
+
+The constructor `CycleLife(cycles, degradation, stack_cost)` without `init` sets `init = 0`.
 """
 struct CycleLife <: AbstractBatteryLife
     cycles::Int
     degradation::Float64
     stack_cost::TimeProfile
+    init::Float64
 end
+CycleLife(cycles, degradation, stack_cost) = CycleLife(cycles, degradation, stack_cost, 0)
 
 """
     abstract type AbstractBattery{T} <: EMB.Storage{T}
@@ -1123,3 +1129,15 @@ stack_cost(life::AbstractBatteryLife) = nothing
 stack_cost(life::AbstractBatteryLife, t_inv::TS.AbstractStrategicPeriod) = nothing
 stack_cost(life::CycleLife) = life.stack_cost
 stack_cost(life::CycleLife, t_inv::TS.AbstractStrategicPeriod) = life.stack_cost[t_inv]
+
+"""
+    usage_init(n::AbstractBattery)
+    usage_init(life::AbstractBatteryLife)
+
+Returns the number of equivalent full cycles of the battery before the first strategic
+period through calling its subfunction. It is the field `init` of a [`CycleLife`](@ref) and
+0 for any other [`AbstractBatteryLife`](@ref).
+"""
+usage_init(n::AbstractBattery) = usage_init(battery_life(n))
+usage_init(life::AbstractBatteryLife) = 0
+usage_init(life::CycleLife) = life.init

@@ -24,10 +24,29 @@ The type allows for replacement of the battery stack to reduce battery degradati
 The cost for replacement has to be accessible through a strategic period.
 Hence, it can be either a `FixedProfile` or a `StrategicProfile`, but cannot include, *e.g.* `OperationalProfile`.
 
+The optional field `init` of [`CycleLife`](@ref) is the number of equivalent full cycles that the battery has already completed before the first strategic period.
+It must be in the range ``[0, cycles]``.
+The initial usage of the battery in energy, *i.e.*, the initial value of the variable ``\texttt{bat\_prev\_use}``, is `init` times the storage level capacity.
+In investment models, the storage level capacity is the maximum installed storage level capacity.
+Its default value is 0, corresponding to a new battery, and it is also the value of [`InfLife`](@ref), as the usage does not impact the battery.
+The initial usage counts towards the number of cycles in the first strategic period and reduces the storage level capacity through the degradation, as for the usage in earlier strategic periods.
+
 !!! danger "Varying storage capacities with Batteries"
     If you use batteries with varying capacities, it is important to implement one battery node for each investment period.
     The key reason is that the use is not calculated based on changing capacities.
     Similarly, if you plan to use batteries in investment models, it is necessary to specify one battery node for each investment period with limited investments in an investment period.
+
+!!! warning "Limit on the number of cycles"
+    The limit on the number of cycles of a [`CycleLife`](@ref) in a strategic period uses the installed level capacity in the last operational period of the strategic period.
+    The degradation, in contrast, is calculated for each operational period from its previous usage.
+
+!!! tip "Receding horizon"
+    [`AbstractBattery`](@ref) nodes with the storage behavior [`RecedingAccumulating`](@extref EnergyModelsRecedingHorizon.RecedingAccumulating) can be used with [`EnergyModelsRecedingHorizon`](https://energymodelsx.github.io/EnergyModelsRecedingHorizon.jl/stable/).
+    The initial storage level and the previous usage of the battery are provided through a single [`InitData`](@extref EnergyModelsRecedingHorizon.InitData) in the field `data`, *e.g.*, `InitData(Dict(:stor_level => 0.0, :bat_prev_use => 0.0))`.
+    A battery with a [`CycleLife`](@ref) requires the key `:bat_prev_use`.
+    Its value is in energy, *i.e.*, in the unit of the variable ``\texttt{bat\_prev\_use}``, and is the previous usage in the first horizon.
+    It is updated from ``\texttt{bat\_prev\_use}`` in the last implemented operational period after each horizon.
+    The field `init` of the [`CycleLife`](@ref) is not used with `EnergyModelsRecedingHorizon`.
 
 ### [Philosophy of `ReserveBattery`](@id nodes-battery-phil-reserve)
 
@@ -355,8 +374,11 @@ This function has two distinctive methods:
 1. If the current investment period is the first, we add the following constraint:
 
    ```math
-   \texttt{bat\_prev\_use\_sp}[n, t_{inv}] = 0
+   \texttt{bat\_prev\_use\_sp}[n, t_{inv}] = init(n) \times capacity(level(n), t_{inv})
    ```
+
+   in which ``init(n)`` is the field `init` of a [`CycleLife`](@ref), the number of equivalent full cycles before the first investment period, and 0 for [`InfLife`](@ref).
+   The value ``capacity(level(n), t_{inv})`` is the storage level capacity, or the maximum installed storage level capacity if the node has investments in its `level`.
 
 2. In all other investment periods it is given by
 
