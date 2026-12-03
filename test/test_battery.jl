@@ -1426,6 +1426,11 @@ end
     bat_lives = [
         ("InfLife", InfLife(), Dict("battery_life_type" => "InfLife")),
         ("CycleLife", CycleLife(900, 0.2, FixedProfile(2e5)), cycle_data),
+        (
+            "CycleLife with initial usage",
+            CycleLife(900, 0.2, FixedProfile(2e5), 300),
+            Dict(cycle_data..., "battery_cycles_initial" => 300),
+        ),
     ]
 
     @testset "Reading - $(nameof(bat_type)) - $(life_name)" for

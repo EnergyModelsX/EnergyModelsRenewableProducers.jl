@@ -52,6 +52,7 @@ function EMInp.add_additional_fields!(map::OrderedDict{String,Any}, node::Abstra
         map["battery_life_degradation"] = EMRP.degradation
         map["battery_life_cycles"] = EMRP.cycles
         map["battery_life_stack_cost"] = EMRP.stack_cost
+        map["battery_cycles_initial"] = EMRP.usage_init
     end
     if isa(node, ReserveBattery)
         map["reserve_up"] = EMRP.reserve_up

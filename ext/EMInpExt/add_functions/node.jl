@@ -272,5 +272,6 @@ function get_battery_life(
         node_data["battery_life_cycles"],
         node_data["battery_life_degradation"],
         time_profile(node_data["battery_life_stack_cost"], 𝒯, dir_data),
+        get(node_data, "battery_cycles_initial", 0.0),
     )
 end

@@ -6,6 +6,7 @@
 
 * Added the extension `EMInpExt` for reading the nodes and `ScheduleConstraint`s from input files of `EnergyModelsInputs` and writing them (requires `EnergyModelsInputs` v0.9), moved from `EnergyModelsInputs`.
 * `PQ_MAP` and `BAT_LIFE_MAP` moved into `EMInpExt`.
+* New optional field `battery_cycles_initial` for the initial usage of a `CycleLife`.
 
 ## Version 0.7.3 (2026-12-03)
 
