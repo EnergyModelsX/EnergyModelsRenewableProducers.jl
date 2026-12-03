@@ -45,6 +45,8 @@ The standard fields are given as:
   It is depending on rivers flowing into the reservoir or rainfall.
   It can be provided as `OperationalProfile`.
 
+The fields in input files are described in the Section *[`HydroReservoir`](@ref how_to-inp-HydroReservoir)* of the page on input files.
+
 ## [Mathematical description](@id nodes-det_hydro_power-reservoir-math)
 
 The mathematical description is similar to the [`RefStorage`](@extref EnergyModelsBase.RefStorage) nodes except that the inflow is added to the storage balance.

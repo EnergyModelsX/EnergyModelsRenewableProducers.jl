@@ -42,6 +42,8 @@ Standard fields are given as:
 - **`resource::ResourceCarrier`**:\
   The water resource that the node can release.
 
+The fields in input files are described in the Section *[`HydroGate`](@ref how_to-inp-HydroGate)* of the page on input files.
+
 ## [Mathematical description](@id nodes-det_hydro_power-gate-math)
 
 The [`HydroGate`](@ref) inherits its mathematical description from the [NetworkNode](@extref EnergyModelsBase.NetworkNode) where there is only a single input and output resource given by the `resource` field and a conversion ratio of 1.

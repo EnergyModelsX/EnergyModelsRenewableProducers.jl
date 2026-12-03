@@ -86,6 +86,8 @@ These fields are given as:
   The inflow has to be able in combination with the initial level to provide the required minimum level in the first operational period of each strategic period.
   In addition, all values have to be in the range ``[0, 1]``.
 
+The fields in input files are described in the Sections *[`HydroStor`](@ref how_to-inp-HydroStor)* and *[`PumpedHydroStor`](@ref how_to-inp-PumpedHydroStor)* of the page on input files.
+
 ## [Mathematical description](@id nodes-hydro_power-math)
 
 In the following mathematical equations, we use the name for variables and functions used in the model.

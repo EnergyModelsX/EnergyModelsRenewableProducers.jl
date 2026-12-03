@@ -62,6 +62,8 @@ The standard fields are given as:
 
 This field is at the 3ʳᵈ position below the field `cap` as shown in [`NonDisRES`](@ref).
 
+The fields in input files are described in the Section *[`NonDisRES`](@ref how_to-inp-NonDisRES)* of the page on input files.
+
 ## [Mathematical description](@id nodes-nondisres-math)
 
 In the following mathematical equations, we use the name for variables and functions used in the model.

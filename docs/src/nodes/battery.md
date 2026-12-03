@@ -124,6 +124,8 @@ These fields are given as:
   It corresponds to the potential of the node to *receive* reserve electricity from the system in a given operational period.\
   The specified resources cannot be part of the `input` or `output` dictionaries.
 
+The fields in input files are described in the Sections *[`Battery`](@ref how_to-inp-Battery)* and *[`ReserveBattery`](@ref how_to-inp-ReserveBattery)* of the page on input files.
+
 ## [Mathematical description](@id nodes-battery-math)
 
 In the following mathematical equations, we use the name for variables and functions used in the model.
