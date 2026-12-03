@@ -15,11 +15,11 @@
     )
 
 Legacy constructor for a regulated hydropower plant without pumping capabilities. This
-version will be discontinued in the near future and replaced with the new version of
-`HydroStor{StorageBehavior}` in which the parametric input defines the behavior of the
-hydropower plant. In addition, the introduction of `AbstractStorageParameters` allows for an
-improved description of the individual capacities and OPEX contributions for the storage
-`level` and `discharge` capacity.
+version is deprecated and will be removed in a future breaking release and replaced with the
+new version of `HydroStor{StorageBehavior}` in which the parametric input defines the
+behavior of the hydropower plant. In addition, the introduction of
+`AbstractStorageParameters` allows for an improved description of the individual capacities
+and OPEX contributions for the storage `level` and `discharge` capacity.
 
 See the *[documentation](https://energymodelsx.github.io/EnergyModelsRenewableProducers.jl/stable/how-to/update-models/#Adjustments-from-0.4.x-to-0.6.x)*
 for further information regarding how you can translate your existing model to the new model.
@@ -57,8 +57,9 @@ function HydroStor(
     output::Dict{<:Resource, <:Real},
 )
     @warn(
-        "The used implementation of a `HydroStor` will be discontinued in the near " *
-        "future. The new implementation using the types the types `StorageBehavior` and " *
+        "The used implementation of a `HydroStor` is deprecated and will be removed " *
+        "in a future breaking release. The new implementation using the types the " *
+        "types `StorageBehavior` and " *
         "`AbstractStorageParameters` for describing a) the cyclic behavior and b) " *
         "the parameters for the `level` and `discharge` capacities.\n" *
         "In practice, two changes have to be incorporated: \n 1. `HydroStor{CyclicStrategic}()` " *
@@ -100,8 +101,9 @@ function HydroStor(
     data::Vector{ExtensionData},
 )
     @warn(
-        "The used implementation of a `HydroStor` will be discontinued in the near " *
-        "future. The new implementation using the types the types `StorageBehavior` and " *
+        "The used implementation of a `HydroStor` is deprecated and will be removed " *
+        "in a future breaking release. The new implementation using the types the " *
+        "types `StorageBehavior` and " *
         "`AbstractStorageParameters` for describing a) the cyclic behavior and b) " *
         "the parameters for the `level` and `discharge` capacities.\n" *
         "In practice, two changes have to be incorporated: \n 1. `HydroStor{CyclicStrategic}()` " *
@@ -144,12 +146,13 @@ end
         data::Vector{ExtensionData},
     )
 
-Legacy constructor for a regulated pumped hydropower storage plant. This version will be
-discontinued in the near future and replaced with the new version of
-`PumpedHydroStor{StorageBehavior}` in which the parametric input defines the behavior of the
-hydropower plant. In addition, the introduction of `AbstractStorageParameters` allows for an
-improved description of the individual capacities and OPEX contributions for the pump
-capacity (`charge`), storage `level` and `discharge` capacity.
+Legacy constructor for a regulated pumped hydropower storage plant. This version is
+deprecated and will be removed in a future breaking release and replaced with the new
+version of `PumpedHydroStor{StorageBehavior}` in which the parametric input defines the
+behavior of the hydropower plant. In addition, the introduction of
+`AbstractStorageParameters` allows for an improved description of the individual capacities
+and OPEX contributions for the pump capacity (`charge`), storage `level` and `discharge`
+capacity.
 
 See the *[documentation](https://energymodelsx.github.io/EnergyModelsRenewableProducers.jl/stable/how-to/update-models/#Adjustments-from-0.4.x-to-0.6.x)*
 for further information regarding how you can translate your existing model to the new model.
@@ -190,8 +193,9 @@ function PumpedHydroStor(
     output::Dict{<:Resource, <:Real},
 )
     @warn(
-        "The used implementation of a `PumpedHydroStor` will be discontinued in the near " *
-        "future. The new implementation using the types the types `StorageBehavior` and " *
+        "The used implementation of a `PumpedHydroStor` is deprecated and will be removed " *
+        "in a future breaking release. The new implementation using the types the " *
+        "types `StorageBehavior` and " *
         "`AbstractStorageParameters` for describing a) the cyclic behavior and b) " *
         "the parameters for the `level`, `charge`, and `discharge` capacities.\n" *
         "In practice, two changes have to be incorporated: \n 1. `PumpedHydroStor{CyclicStrategic}()` " *
@@ -236,8 +240,9 @@ function PumpedHydroStor(
     data::Vector{ExtensionData},
 )
     @warn(
-        "The used implementation of a `PumpedHydroStor` will be discontinued in the near " *
-        "future. The new implementation using the types the types `StorageBehavior` and " *
+        "The used implementation of a `PumpedHydroStor` is deprecated and will be removed " *
+        "in a future breaking release. The new implementation using the types the " *
+        "types `StorageBehavior` and " *
         "`AbstractStorageParameters` for describing a) the cyclic behavior and b) " *
         "the parameters for the `level`, `charge`, and `discharge` capacities.\n" *
         "In practice, two changes have to be incorporated: \n 1. `PumpedHydroStor{CyclicStrategic}()` " *
