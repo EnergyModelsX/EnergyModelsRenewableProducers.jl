@@ -844,7 +844,7 @@ max_normalized_flow(pq::PqPoints) = pq.discharge_levels[end]
 
 Union type for [`HydroUnit`](@ref), [`HydroReservoir`](@ref), and [`HydroGate`](@ref).
 """
-HydroNode = Union{HydroUnit, HydroReservoir, HydroGate}
+const HydroNode = Union{HydroUnit, HydroReservoir, HydroGate}
 
 """
     abstract type AbstractBatteryLife
