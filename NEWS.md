@@ -28,6 +28,12 @@
   * Stale information was updated to reflect the current state of the package.
   * Typos and grammatical errors were fixed.
 
+### Tests
+
+* Restructured the test set with one file per node, abstract supertype, or `ExtensionData`.
+* Each file has the testsets *Check functions*, *Utility functions*, *Constructor methods*, and *Constraint implementation* with a case builder and expected values derived by hand.
+* Added `element_optimize` to the shared helper file `test/utils.jl`.
+
 ## Version 0.7.2 (2026-11-05)
 
 ### Enhancement
