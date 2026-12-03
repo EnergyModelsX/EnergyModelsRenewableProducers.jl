@@ -635,3 +635,73 @@ end
         end
     end
 end
+
+# Test that a `HydroStorage` can be read from and written to input files
+@testset "Input processing" begin
+    # Fields of a `HydroStorage` with profiles that are compared per period
+    prof_fields = (:level_init, :level_min)
+
+    @testset "Reading - $(nameof(hstor_type))" for hstor_type ∈ hstor_types
+        case, modeltype = hstor_case(; hstor_type)
+        𝒯 = get_time_struct(case)
+        case_data = EMInp.CaseData(𝒯, get_products(case), modeltype)
+
+        # Test that the node is created from the input data
+        # - EMInp.create_single_node(node_type::Type{HydroStor}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        # - EMInp.create_single_node(node_type::Type{PumpedHydroStor}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        node_data = Dict(
+            "type" => string(nameof(hstor_type)),
+            "storage_behavior" => "CyclicStrategic",
+            "charge_parameters_type" => "StorCapOpexVar",
+            "charge_capacity" => 3,
+            "charge_OPEX_variable" => 0.5,
+            "level_parameters_type" => "StorCapOpexFixed",
+            "level_capacity" => 20,
+            "level_OPEX_fixed" => 0.5,
+            "discharge_parameters_type" => "StorCapOpexVar",
+            "discharge_capacity" => 4,
+            "discharge_OPEX_variable" => 1,
+            "level_initial" => [3, 10],
+            "level_inflow" => 2,
+            "level_min" => [0.1, 0.45],
+            "resource_stored" => "Power",
+            "input" => Dict("Power" => 0.8),
+            "output" => Dict("Power" => 0.9),
+        )
+        node_type = EMInp.NODE_MAP[node_data["type"]]
+        args = (node_data, case_data, BaseStoryline(), modeltype)
+        n = EMInp.create_single_node(node_type, "hydro", args...)
+        n_ref = get_nodes(case)[2]
+        @test typeof(n) == typeof(n_ref)
+        @test all(
+            getproperty(n, f) == getproperty(n_ref, f)
+        for f ∈ fieldnames(typeof(n)) if f ∉ prof_fields)
+        @test all(
+            getproperty(n, f)[t] == getproperty(n_ref, f)[t]
+        for f ∈ prof_fields for t ∈ 𝒯)
+    end
+
+    @testset "Writing - $(nameof(hstor_type))" for hstor_type ∈ hstor_types
+        # Test that the node is written to input files and read again
+        # - EMInp.add_additional_fields!(map::OrderedDict{String,Any}, ::HydroStorage)
+        case, modeltype = hstor_case(; hstor_type)
+        𝒯 = get_time_struct(case)
+        dir = mktempdir()
+        create_input_files(case, modeltype, dir; casename = "case_hstor")
+        case_inp, _ = setup_case(dir, OperationalModel, 𝒯, BaseCase("case_hstor"))
+        n = only(filter(n -> n.id == "hydro", get_nodes(case_inp)))
+        n_ref = get_nodes(case)[2]
+        @test typeof(n) == typeof(n_ref)
+        @test has_charge(n) == has_charge(n_ref)
+        has_charge(n) && @test charge(n) == charge(n_ref)
+        @test level(n) == level(n_ref)
+        @test discharge(n) == discharge(n_ref)
+        @test all(EMRP.level_init(n, t) == EMRP.level_init(n_ref, t) for t ∈ 𝒯)
+        @test EMRP.level_inflow(n) == EMRP.level_inflow(n_ref)
+        @test all(EMRP.level_min(n, t) == EMRP.level_min(n_ref, t) for t ∈ 𝒯)
+        @test storage_resource(n) == power
+        @test inputs(n, power) == 0.8
+        @test outputs(n, power) == 0.9
+        @test isempty(EMB.node_data(n))
+    end
+end

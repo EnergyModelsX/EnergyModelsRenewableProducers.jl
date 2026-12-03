@@ -9,15 +9,18 @@ JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
 TimeStruct = "f9ed5ce0-9f41-4eaa-96da-f38ab8df101c"
 
 [weakdeps]
+EnergyModelsInputs = "f190300a-855a-48ab-be64-39eb4dc6a2a2"
 EnergyModelsInvestments = "fca3f8eb-b383-437d-8e7b-aac76bb2004f"
 EnergyModelsRecedingHorizon = "37ec17de-8561-4b6b-83ee-0529988fea82"
 
 [extensions]
 EMIExt = "EnergyModelsInvestments"
+EMInpExt = "EnergyModelsInputs"
 EMRHExt = "EnergyModelsRecedingHorizon"
 
 [compat]
 EnergyModelsBase = "0.10.2"
+EnergyModelsInputs = "0.9"
 EnergyModelsInvestments = "0.9"
 EnergyModelsRecedingHorizon = "0.2"
 JuMP = "1.5"

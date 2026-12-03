@@ -299,3 +299,52 @@ end
         @test objective_value(m) ≈ -(2 * 334 + 3 * 294 + 300)
     end
 end
+
+# Test that an `AbstractNonDisRES` can be read from and written to input files
+@testset "Input processing" begin
+    @testset "Reading" begin
+        case, modeltype = ndr_case()
+        𝒯 = get_time_struct(case)
+        case_data = EMInp.CaseData(𝒯, get_products(case), modeltype)
+
+        # Test that the node is created from the input data
+        # - EMInp.create_single_node(node_type::Type{NonDisRES}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        node_data = Dict(
+            "type" => "NonDisRES",
+            "capacity" => 10,
+            "profile" => [[0.9, 0.4, 0.6], [0.3, 0.8, 0.5]],
+            "OPEX_variable" => 10,
+            "OPEX_fixed" => 2,
+            "output" => Dict("Power" => 1),
+        )
+        node_type = EMInp.NODE_MAP[node_data["type"]]
+        args = (node_data, case_data, BaseStoryline(), modeltype)
+        n = EMInp.create_single_node(node_type, "wind", args...)
+        n_ref = get_nodes(case)[1]
+        @test typeof(n) == typeof(n_ref)
+        @test all(
+            getproperty(n, f) == getproperty(n_ref, f)
+        for f ∈ fieldnames(typeof(n)) if f ≠ :profile)
+        @test all(EMRP.profile(n, t) == EMRP.profile(n_ref, t) for t ∈ 𝒯)
+    end
+
+    @testset "Writing" begin
+        # Test that the node is written to input files and read again
+        # - EMInp.add_additional_fields!(map::OrderedDict{String,Any}, ::AbstractNonDisRES)
+        case, modeltype = ndr_case()
+        𝒯 = get_time_struct(case)
+        dir = mktempdir()
+        create_input_files(case, modeltype, dir; casename = "case_ndr")
+        case_inp, _ = setup_case(dir, OperationalModel, 𝒯, BaseCase("case_ndr"))
+        n = only(filter(n -> n.id == "wind", get_nodes(case_inp)))
+        n_ref = get_nodes(case)[1]
+        @test typeof(n) == typeof(n_ref)
+        @test capacity(n) == capacity(n_ref)
+        @test all(EMRP.profile(n, t) == EMRP.profile(n_ref, t) for t ∈ 𝒯)
+        @test opex_var(n) == opex_var(n_ref)
+        @test opex_fixed(n) == opex_fixed(n_ref)
+        @test outputs(n) == [power]
+        @test outputs(n, power) == 1
+        @test isempty(EMB.node_data(n))
+    end
+end

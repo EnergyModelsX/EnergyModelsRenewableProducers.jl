@@ -238,3 +238,72 @@ end
         @test all(EMRP.penalty(sched, t) == pen_new[t] for t ∈ 𝒯)
     end
 end
+
+# Test that `ScheduleConstraint`s can be read from and written to input files
+@testset "Input processing" begin
+    # Schedule constraints of all three types of the node of the case
+    sched_min = ScheduleConstraint{MinSchedule}(
+        water,
+        FixedProfile(0.2),
+        FixedProfile(true),
+        FixedProfile(Inf),
+    )
+    sched_max = ScheduleConstraint{MaxSchedule}(
+        water,
+        StrategicProfile([0.8, 0.6]),
+        FixedProfile(true),
+        FixedProfile(50),
+    )
+    sched_eq = ScheduleConstraint{EqualSchedule}(
+        water,
+        FixedProfile(0.5),
+        OperationalProfile([true, false]),
+        FixedProfile(20),
+    )
+    data = ExtensionData[sched_min, sched_max, sched_eq]
+
+    # Function for comparing two schedule constraints in all periods of `𝒯`
+    same_sched(a, b, 𝒯) =
+        typeof(a) == typeof(b) &&
+        EMRP.resource(a) == EMRP.resource(b) &&
+        all(EMRP.value(a, t) == EMRP.value(b, t) for t ∈ 𝒯) &&
+        all(EMRP.is_active(a, t) == EMRP.is_active(b, t) for t ∈ 𝒯) &&
+        all(EMRP.penalty(a, t) == EMRP.penalty(b, t) for t ∈ 𝒯)
+
+    @testset "Reading" begin
+        case, modeltype = sched_case(; data)
+        𝒯 = get_time_struct(case)
+        case_data = EMInp.CaseData(𝒯, get_products(case), modeltype)
+
+        # Test that the schedule constraints are created from the input data of the node
+        # - EMInp.create_single_data(data_type::Type{MinSchedule}, element_type, element_data::Dict, case_data::AbstractCaseData, modeltype::EnergyModel)
+        # - EMInp.create_single_data(data_type::Type{MaxSchedule}, element_type, element_data::Dict, case_data::AbstractCaseData, modeltype::EnergyModel)
+        # - EMInp.create_single_data(data_type::Type{EqualSchedule}, element_type, element_data::Dict, case_data::AbstractCaseData, modeltype::EnergyModel)
+        node_data = Dict(
+            "type" => "HydroGate",
+            "capacity" => 10,
+            "OPEX_variable" => 0,
+            "OPEX_fixed" => 0,
+            "resource_water" => "Water",
+            "additional_data" => ["MinSchedule", "MaxSchedule", "EqualSchedule"],
+            "schedule_minimum_resource" => "Water",
+            "schedule_minimum_value" => 0.2,
+            "schedule_minimum_flag" => true,
+            "schedule_minimum_penalty" => Inf,
+            "schedule_maximum_resource" => "Water",
+            "schedule_maximum_value" => [0.8, 0.6],
+            "schedule_maximum_flag" => true,
+            "schedule_maximum_penalty" => 50,
+            "schedule_equal_resource" => "Water",
+            "schedule_equal_value" => 0.5,
+            "schedule_equal_flag" =>
+                Dict("type" => "operational", "values" => [true, false]),
+            "schedule_equal_penalty" => 20,
+        )
+        node_type = EMInp.NODE_MAP[node_data["type"]]
+        args = (node_data, case_data, BaseStoryline(), modeltype)
+        n = EMInp.create_single_node(node_type, "node", args...)
+        @test length(EMB.node_data(n)) == length(data)
+        @test all(same_sched(a, b, 𝒯) for (a, b) ∈ zip(EMB.node_data(n), data))
+    end
+end
