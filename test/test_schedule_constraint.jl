@@ -241,7 +241,8 @@ end
 
 # Test that `ScheduleConstraint`s can be read from and written to input files
 @testset "Input processing" begin
-    # Schedule constraints of all three types of the node of the case
+    # Schedule constraints of all three types of the node of the case, with and without
+    # resource
     sched_min = ScheduleConstraint{MinSchedule}(
         water,
         FixedProfile(0.2),
@@ -249,13 +250,13 @@ end
         FixedProfile(Inf),
     )
     sched_max = ScheduleConstraint{MaxSchedule}(
-        water,
+        nothing,
         StrategicProfile([0.8, 0.6]),
         FixedProfile(true),
         FixedProfile(50),
     )
     sched_eq = ScheduleConstraint{EqualSchedule}(
-        water,
+        nothing,
         FixedProfile(0.5),
         OperationalProfile([true, false]),
         FixedProfile(20),
@@ -275,10 +276,9 @@ end
         𝒯 = get_time_struct(case)
         case_data = EMInp.CaseData(𝒯, get_products(case), modeltype)
 
-        # Test that the schedule constraints are created from the input data of the node
-        # - EMInp.create_single_data(data_type::Type{MinSchedule}, element_type, element_data::Dict, case_data::AbstractCaseData, modeltype::EnergyModel)
-        # - EMInp.create_single_data(data_type::Type{MaxSchedule}, element_type, element_data::Dict, case_data::AbstractCaseData, modeltype::EnergyModel)
-        # - EMInp.create_single_data(data_type::Type{EqualSchedule}, element_type, element_data::Dict, case_data::AbstractCaseData, modeltype::EnergyModel)
+        # Test that the schedule constraints are created from the input data of the node,
+        # with the resource `nothing` if it is `nothing` (maximum) or missing (equal)
+        # - EMInp.create_single_data(data_type::Type{ScheduleConstraint{T}}, element_type, element_data::Dict, case_data::AbstractCaseData, modeltype::EnergyModel) where {T<:EMRP.AbstractScheduleType}
         node_data = Dict(
             "type" => "HydroGate",
             "capacity" => 10,
@@ -290,11 +290,10 @@ end
             "schedule_minimum_value" => 0.2,
             "schedule_minimum_flag" => true,
             "schedule_minimum_penalty" => Inf,
-            "schedule_maximum_resource" => "Water",
+            "schedule_maximum_resource" => nothing,
             "schedule_maximum_value" => [0.8, 0.6],
             "schedule_maximum_flag" => true,
             "schedule_maximum_penalty" => 50,
-            "schedule_equal_resource" => "Water",
             "schedule_equal_value" => 0.5,
             "schedule_equal_flag" =>
                 Dict("type" => "operational", "values" => [true, false]),
@@ -303,6 +302,19 @@ end
         node_type = EMInp.NODE_MAP[node_data["type"]]
         args = (node_data, case_data, BaseStoryline(), modeltype)
         n = EMInp.create_single_node(node_type, "node", args...)
+        @test length(EMB.node_data(n)) == length(data)
+        @test all(same_sched(a, b, 𝒯) for (a, b) ∈ zip(EMB.node_data(n), data))
+    end
+
+    @testset "Writing" begin
+        # Test that the schedule constraints are written to input files and read again
+        # - EMInp.input_map(data::ScheduleConstraint{T}) where {T<:EMRP.AbstractScheduleType}
+        case, modeltype = sched_case(; data)
+        𝒯 = get_time_struct(case)
+        dir = mktempdir()
+        create_input_files(case, modeltype, dir; casename = "case_sched")
+        case_inp, _ = setup_case(dir, OperationalModel, 𝒯, BaseCase("case_sched"))
+        n = only(filter(n -> n.id == "node", get_nodes(case_inp)))
         @test length(EMB.node_data(n)) == length(data)
         @test all(same_sched(a, b, 𝒯) for (a, b) ∈ zip(EMB.node_data(n), data))
     end

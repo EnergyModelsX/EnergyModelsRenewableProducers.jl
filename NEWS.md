@@ -8,6 +8,7 @@
 * `PQ_MAP` and `BAT_LIFE_MAP` moved into `EMInpExt`.
 * New optional field `battery_cycles_initial` for the initial usage of a `CycleLife`.
 * Subtypes of `AbstractNonDisRES` with the fields of a `NonDisRES` only require an entry in `NODE_MAP`.
+* `ScheduleConstraint`s are written so that they are read again, also without resource.
 
 ## Version 0.7.3 (2026-12-03)
 

@@ -35,9 +35,9 @@ function __init__()
     NODE_MAP["Battery"] = Battery
     NODE_MAP["ReserveBattery"] = ReserveBattery
 
-    EXTDATA_MAP["MinSchedule"] = MinSchedule
-    EXTDATA_MAP["MaxSchedule"] = MaxSchedule
-    EXTDATA_MAP["EqualSchedule"] = EqualSchedule
+    EXTDATA_MAP["MinSchedule"] = ScheduleConstraint{MinSchedule}
+    EXTDATA_MAP["MaxSchedule"] = ScheduleConstraint{MaxSchedule}
+    EXTDATA_MAP["EqualSchedule"] = ScheduleConstraint{EqualSchedule}
 
     PQ_MAP["PqPoints"] = PqPoints
 

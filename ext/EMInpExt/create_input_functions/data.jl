@@ -1,16 +1,10 @@
-function EMInp.input_map(::ScheduleConstraint{MinSchedule})
-    return schedule_map("schedule_minimum")
-end
-function EMInp.input_map(::ScheduleConstraint{MaxSchedule})
-    return schedule_map("schedule_maximum")
-end
-function EMInp.input_map(::ScheduleConstraint{EqualSchedule})
-    return schedule_map("schedule_equal")
-end
-
-function schedule_map(prefix::String)
+function EMInp.input_map(data::ScheduleConstraint{T}) where {T<:EMRP.AbstractScheduleType}
+    # The resource is not written if it is `nothing`, as a missing resource is read as such
+    prefix = schedule_prefix(T)
     map = OrderedDict{String,Any}()
-    map[prefix * "_resource"] = EMRP.resource
+    if !isnothing(EMRP.resource(data))
+        map[prefix * "_resource"] = EMRP.resource
+    end
     map[prefix * "_value"] = x -> x.value
     map[prefix * "_flag"] = x -> x.flag
     map[prefix * "_penalty"] = x -> x.penalty
