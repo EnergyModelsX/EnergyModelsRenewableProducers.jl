@@ -1,6 +1,6 @@
 # Release notes
 
-## Unversioned
+## Version 0.7.4 (2026-12-13)
 
 ### `EnergyModelsInputs` extension
 
