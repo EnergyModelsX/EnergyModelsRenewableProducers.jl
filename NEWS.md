@@ -1,6 +1,6 @@
 # Release notes
 
-## Unversioned
+## Version 0.7.3 (2026-12-03)
 
 ### Check improvements
 
