@@ -1,5 +1,16 @@
 function Accessors.ConstructionBase.constructorof(obj::Type{<:ScheduleConstraint})
-    return (args...) -> (obj(args...))
+    return function (args...)
+        if length(args) == 4 && any(isa(a, TimeProfile{<:VariableRef}) for a ∈ args[3:4])
+            throw(ArgumentError(
+                "A `ScheduleConstraint` cannot be reset with `VariableRef`s in the fields " *
+                "`flag` or `penalty`. With `EnergyModelsRecedingHorizon` and " *
+                "`ParametricOptInterface`, only the field `value` of a " *
+                "`ScheduleConstraint` can be an `OperationalProfile`. The fields `flag` " *
+                "and `penalty` must be `FixedProfile`s.",
+            ))
+        end
+        return obj(args...)
+    end
 end
 
 EMRP.initial_usage(
