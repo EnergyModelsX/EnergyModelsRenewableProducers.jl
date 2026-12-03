@@ -1,0 +1,24 @@
+default_reservoir: &default_reservoir
+  type: HydroReservoir
+  storage_behavior: CyclicStrategic
+  level_parameters_type: StorCap
+  level_capacity: 10
+  level_inflow: 0.0
+  resource_stored: water
+
+default_generator: &default_generator
+  type: HydroGenerator
+  pq_type: PqPoints
+  capacity: 20
+  OPEX_variable: 0
+  OPEX_fixed: 0
+  resource_electricity: power
+  resource_water: water
+  pq_power_level: [0.0, 0.5, 1.0]
+  pq_discharge_level: [0.0, 0.0018, 0.00396]
+
+direct_link: &default_direct
+  type: Direct
+  formulation: Linear
+  to:
+  from:
