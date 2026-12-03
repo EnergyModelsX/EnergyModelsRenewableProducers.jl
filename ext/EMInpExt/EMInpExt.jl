@@ -5,7 +5,7 @@ using EnergyModelsRenewableProducers
 using EnergyModelsInputs
 using EnergyModelsInputs: AbstractCaseData, map_type, NODE_MAP, EXTDATA_MAP
 using EnergyModelsInputs: STORAGEBEHAVIOR_MAP
-using EnergyModelsInputs: add_capacity_field!, add_opex_fields!
+using EnergyModelsInputs: add_capacity_field!, add_opex_fields!, _warn_type
 using EnergyModelsInputs.OrderedCollections: OrderedDict
 using TimeStruct
 
@@ -17,6 +17,7 @@ include(joinpath("add_functions", "data.jl"))
 include(joinpath("add_functions", "node.jl"))
 include(joinpath("create_input_functions", "data.jl"))
 include(joinpath("create_input_functions", "node.jl"))
+include("utils.jl")
 
 const PQ_MAP = Dict{String,Any}()
 const BAT_LIFE_MAP = Dict{String,Any}()

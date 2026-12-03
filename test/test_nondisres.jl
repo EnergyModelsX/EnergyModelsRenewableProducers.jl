@@ -302,30 +302,42 @@ end
 
 # Test that an `AbstractNonDisRES` can be read from and written to input files
 @testset "Input processing" begin
-    @testset "Reading" begin
-        case, modeltype = ndr_case()
-        𝒯 = get_time_struct(case)
-        case_data = EMInp.CaseData(𝒯, get_products(case), modeltype)
+    # Register the test type in the map and remove it after the tests
+    EMInp.NODE_MAP["TestNonDisRES"] = TestNonDisRES
+    try
+        @testset "Reading - $(nameof(ndr_type))" for ndr_type ∈ ndr_types
+            case, modeltype = ndr_case(; ndr_type, profile = StrategicProfile([0.6, 0.5]))
+            𝒯 = get_time_struct(case)
+            case_data = EMInp.CaseData(𝒯, get_products(case), modeltype)
 
-        # Test that the node is created from the input data
-        # - EMInp.create_single_node(node_type::Type{NonDisRES}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
-        node_data = Dict(
-            "type" => "NonDisRES",
-            "capacity" => 10,
-            "profile" => [[0.9, 0.4, 0.6], [0.3, 0.8, 0.5]],
-            "OPEX_variable" => 10,
-            "OPEX_fixed" => 2,
-            "output" => Dict("Power" => 1),
-        )
-        node_type = EMInp.NODE_MAP[node_data["type"]]
-        args = (node_data, case_data, BaseStoryline(), modeltype)
-        n = EMInp.create_single_node(node_type, "wind", args...)
-        n_ref = get_nodes(case)[1]
-        @test typeof(n) == typeof(n_ref)
-        @test all(
-            getproperty(n, f) == getproperty(n_ref, f)
-        for f ∈ fieldnames(typeof(n)) if f ≠ :profile)
-        @test all(EMRP.profile(n, t) == EMRP.profile(n_ref, t) for t ∈ 𝒯)
+            # Test that the node is created from the input data, with a warning for a
+            # subtype of `AbstractNonDisRES` with the fields of a `NonDisRES`
+            # - EMInp.create_single_node(node_type::Type{<:AbstractNonDisRES}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+            node_data = Dict(
+                "type" => string(nameof(ndr_type)),
+                "capacity" => 10,
+                "profile" => [0.6, 0.5],
+                "OPEX_variable" => 10,
+                "OPEX_fixed" => 2,
+                "output" => Dict("Power" => 1),
+            )
+            node_type = EMInp.NODE_MAP[node_data["type"]]
+            args = (node_data, case_data, BaseStoryline(), modeltype)
+            n = if ndr_type == NonDisRES
+                @test_logs EMInp.create_single_node(node_type, "wind", args...)
+            else
+                msg = r"`TestNonDisRES`.*`NonDisRES`"
+                @test_logs (:warn, msg) EMInp.create_single_node(node_type, "wind", args...)
+            end
+            n_ref = get_nodes(case)[1]
+            @test typeof(n) == typeof(n_ref)
+            @test all(
+                getproperty(n, f) == getproperty(n_ref, f)
+            for f ∈ fieldnames(typeof(n)) if f ≠ :profile)
+            @test all(EMRP.profile(n, t) == EMRP.profile(n_ref, t) for t ∈ 𝒯)
+        end
+    finally
+        delete!(EMInp.NODE_MAP, "TestNonDisRES")
     end
 
     @testset "Writing" begin

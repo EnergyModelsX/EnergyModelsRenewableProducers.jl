@@ -858,7 +858,7 @@ end
             (30, [0, 15, 30] / 30, [0, 12, 20] / 30)
         end
 
-        # Test that the node is created from the input data
+        # Test that the node is created from the input data without a warning
         # - EMInp.create_single_node(node_type::Type{<:EMRP.HydroUnit}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
         node_data = Dict(
             "type" => string(nameof(hunit_type)),
@@ -873,7 +873,7 @@ end
         )
         node_type = EMInp.NODE_MAP[node_data["type"]]
         args = (node_data, case_data, BaseStoryline(), modeltype)
-        n = EMInp.create_single_node(node_type, "hydro unit", args...)
+        n = @test_logs EMInp.create_single_node(node_type, "hydro unit", args...)
         n_ref = get_nodes(case)[2]
         @test typeof(n) == typeof(n_ref)
         @test all(

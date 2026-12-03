@@ -1,5 +1,5 @@
 function EMInp.create_single_node(
-    node_type::Type{NonDisRES},
+    node_type::Type{<:AbstractNonDisRES},
     id,
     node_data::Dict,
     case_data::AbstractCaseData,
@@ -11,8 +11,9 @@ function EMInp.create_single_node(
     𝒫 = get_products(case_data)
     dir_data = data_path(case_data)
 
-    # Create the node
-    return NonDisRES(
+    # Create the node with the fields of a `NonDisRES`
+    _warn_type(node_type, NonDisRES, id)
+    return node_type(
         id,
         time_profile(node_data["capacity"], 𝒯, dir_data),
         time_profile(node_data["profile"], 𝒯, dir_data),
@@ -139,6 +140,7 @@ function EMInp.create_single_node(
     dir_data = data_path(case_data)
 
     # Create the node
+    _warn_type(node_type, HydroGenerator, id)
     return node_type(
         id,
         time_profile(node_data["capacity"], 𝒯, dir_data),
@@ -150,6 +152,7 @@ function EMInp.create_single_node(
         create_data(node_type, node_data, case_data, modeltype),
     )
 end
+
 function EMInp.create_single_node(
     node_type::Type{Battery},
     id,
