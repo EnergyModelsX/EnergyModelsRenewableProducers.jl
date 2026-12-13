@@ -844,3 +844,66 @@ end
         @test objective_value(m) ≈ 16 * (6.8 + 8.7) - 10 * 16
     end
 end
+
+# Test that a `HydroUnit` can be read from and written to input files
+@testset "Input processing" begin
+    @testset "Reading - $(nameof(hunit_type))" for hunit_type ∈ hunit_types
+        case, modeltype = hunit_case(; hunit_type)
+        𝒯 = get_time_struct(case)
+        case_data = EMInp.CaseData(𝒯, get_products(case), modeltype)
+        pq_ref = hunit_pq(hunit_type)
+        cap, pq_power, pq_discharge = if hunit_type == HydroGenerator
+            (20, [0, 10, 20] / 20, [0, 10, 22] / 20)
+        else
+            (30, [0, 15, 30] / 30, [0, 12, 20] / 30)
+        end
+
+        # Test that the node is created from the input data without a warning
+        # - EMInp.create_single_node(node_type::Type{<:EMRP.HydroUnit}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        node_data = Dict(
+            "type" => string(nameof(hunit_type)),
+            "capacity" => cap,
+            "pq_type" => "PqPoints",
+            "pq_power_level" => pq_power,
+            "pq_discharge_level" => pq_discharge,
+            "OPEX_variable" => 1,
+            "OPEX_fixed" => 0,
+            "resource_electricity" => "Power",
+            "resource_water" => "Water",
+        )
+        node_type = EMInp.NODE_MAP[node_data["type"]]
+        args = (node_data, case_data, BaseStoryline(), modeltype)
+        n = @test_logs EMInp.create_single_node(node_type, "hydro unit", args...)
+        n_ref = get_nodes(case)[2]
+        @test typeof(n) == typeof(n_ref)
+        @test all(
+            getproperty(n, f) == getproperty(n_ref, f)
+        for f ∈ fieldnames(typeof(n)) if f ≠ :pq_curve)
+        @test typeof(EMRP.pq_curve(n)) == typeof(pq_ref)
+        @test EMRP.power_level(EMRP.pq_curve(n)) == EMRP.power_level(pq_ref)
+        @test EMRP.discharge_level(EMRP.pq_curve(n)) == EMRP.discharge_level(pq_ref)
+    end
+
+    @testset "Writing - $(nameof(hunit_type))" for hunit_type ∈ hunit_types
+        # Test that the node is written to input files and read again
+        # - EMInp.input_map(node::EMRP.HydroUnit)
+        case, modeltype = hunit_case(; hunit_type)
+        𝒯 = get_time_struct(case)
+        pq_ref = hunit_pq(hunit_type)
+        dir = mktempdir()
+        create_input_files(case, modeltype, dir; casename = "case_hunit")
+        case_inp, _ = setup_case(dir, OperationalModel, 𝒯, BaseCase("case_hunit"))
+        n = only(filter(n -> n.id == "hydro unit", get_nodes(case_inp)))
+        n_ref = get_nodes(case)[2]
+        @test typeof(n) == typeof(n_ref)
+        @test capacity(n) == capacity(n_ref)
+        @test typeof(EMRP.pq_curve(n)) == typeof(pq_ref)
+        @test EMRP.power_level(EMRP.pq_curve(n)) == EMRP.power_level(pq_ref)
+        @test EMRP.discharge_level(EMRP.pq_curve(n)) == EMRP.discharge_level(pq_ref)
+        @test opex_var(n) == opex_var(n_ref)
+        @test opex_fixed(n) == opex_fixed(n_ref)
+        @test EMRP.electricity_resource(n) == power
+        @test EMRP.water_resource(n) == water
+        @test isempty(EMB.node_data(n))
+    end
+end

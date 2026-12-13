@@ -53,6 +53,8 @@ The standard fields are:
     The conversion of the water resource is set to 1 since the amount of water in the system is constant.
     The conversion to electricity is described by the input provided in the `pq_curve::AbstractPqCurve` field.
 
+The fields in input files are described in the Section *[`HydroGenerator` and `HydroPump`](@ref how_to-inp-HydroUnit)* of the page on input files.
+
 ## [Mathematical description](@id nodes-det_hydro_power-pump-math)
 
 The [`HydroPump`](@ref) inherits its mathematical description from the [`HydroUnit`](@ref EnergyModelsRenewableProducers.HydroUnit) and [NetworkNode](@extref EnergyModelsBase.NetworkNode).

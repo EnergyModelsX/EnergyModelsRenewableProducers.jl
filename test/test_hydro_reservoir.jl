@@ -592,3 +592,52 @@ end
         for t_inv ∈ 𝒯ᴵⁿᵛ)
     end
 end
+
+# Test that a `HydroReservoir` can be read from and written to input files
+@testset "Input processing" begin
+    @testset "Reading" begin
+        case, modeltype = rsv_case(; inflow = StrategicProfile([5, 10]))
+        𝒯 = get_time_struct(case)
+        case_data = EMInp.CaseData(𝒯, get_products(case), modeltype)
+
+        # Test that the node is created from the input data
+        # - EMInp.create_single_node(node_type::Type{HydroReservoir}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        node_data = Dict(
+            "type" => "HydroReservoir",
+            "storage_behavior" => "CyclicStrategic",
+            "level_parameters_type" => "StorCap",
+            "level_capacity" => [16, 12],
+            "level_inflow" => [5, 10],
+            "resource_stored" => "Water",
+        )
+        node_type = EMInp.NODE_MAP[node_data["type"]]
+        args = (node_data, case_data, BaseStoryline(), modeltype)
+        n = EMInp.create_single_node(node_type, "reservoir", args...)
+        n_ref = get_nodes(case)[1]
+        @test typeof(n) == typeof(n_ref)
+        @test n.id == n_ref.id
+        @test typeof(level(n)) == typeof(level(n_ref))
+        @test all(capacity(level(n), t) == capacity(level(n_ref), t) for t ∈ 𝒯)
+        @test all(EMRP.vol_inflow(n, t) == EMRP.vol_inflow(n_ref, t) for t ∈ 𝒯)
+        @test n.stor_res == n_ref.stor_res
+        @test n.data == n_ref.data
+    end
+
+    @testset "Writing" begin
+        # Test that the node is written to input files and read again
+        # - EMInp.input_map(node::HydroReservoir)
+        case, modeltype = rsv_case()
+        𝒯 = get_time_struct(case)
+        dir = mktempdir()
+        create_input_files(case, modeltype, dir; casename = "case_rsv")
+        case_inp, _ = setup_case(dir, OperationalModel, 𝒯, BaseCase("case_rsv"))
+        n = only(filter(n -> n.id == "reservoir", get_nodes(case_inp)))
+        n_ref = get_nodes(case)[1]
+        @test typeof(n) == typeof(n_ref)
+        @test typeof(level(n)) == typeof(level(n_ref))
+        @test all(capacity(level(n), t) == capacity(level(n_ref), t) for t ∈ 𝒯)
+        @test all(EMRP.vol_inflow(n, t) == EMRP.vol_inflow(n_ref, t) for t ∈ 𝒯)
+        @test storage_resource(n) == water
+        @test isempty(EMB.node_data(n))
+    end
+end

@@ -78,6 +78,7 @@ Depth = 1
 Pages = [
     "how-to/contribute.md",
     "how-to/update-models.md",
+    "how-to/use_input_files.md",
 ]
 Depth = 1
 ```

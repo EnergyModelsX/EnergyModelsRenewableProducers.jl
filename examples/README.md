@@ -22,6 +22,10 @@ include(joinpath(exdir, "simple_hydro_power.jl"))
 # Include the code into the Julia REPL to run the example of the detailed hydro power structure
 include(joinpath(exdir, "detailed_hydro_power.jl"))
 
+# Include the code into the Julia REPL to run the example of the detailed hydro power structure
+# read from input files, which requires in addition the package EnergyModelsInputs
+include(joinpath(exdir, "detailed_hydro_power_input.jl"))
+
 # Include the code into the Julia REPL to run the example of the battery storage
 include(joinpath(exdir, "simple_battery.jl"))
 ```

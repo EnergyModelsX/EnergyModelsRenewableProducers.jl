@@ -299,3 +299,64 @@ end
         @test objective_value(m) ≈ -(2 * 334 + 3 * 294 + 300)
     end
 end
+
+# Test that an `AbstractNonDisRES` can be read from and written to input files
+@testset "Input processing" begin
+    # Register the test type in the map and remove it after the tests
+    EMInp.NODE_MAP["TestNonDisRES"] = TestNonDisRES
+    try
+        @testset "Reading - $(nameof(ndr_type))" for ndr_type ∈ ndr_types
+            case, modeltype = ndr_case(; ndr_type, profile = StrategicProfile([0.6, 0.5]))
+            𝒯 = get_time_struct(case)
+            case_data = EMInp.CaseData(𝒯, get_products(case), modeltype)
+
+            # Test that the node is created from the input data, with a warning for a
+            # subtype of `AbstractNonDisRES` with the fields of a `NonDisRES`
+            # - EMInp.create_single_node(node_type::Type{<:AbstractNonDisRES}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+            node_data = Dict(
+                "type" => string(nameof(ndr_type)),
+                "capacity" => 10,
+                "profile" => [0.6, 0.5],
+                "OPEX_variable" => 10,
+                "OPEX_fixed" => 2,
+                "output" => Dict("Power" => 1),
+            )
+            node_type = EMInp.NODE_MAP[node_data["type"]]
+            args = (node_data, case_data, BaseStoryline(), modeltype)
+            n = if ndr_type == NonDisRES
+                @test_logs EMInp.create_single_node(node_type, "wind", args...)
+            else
+                msg = r"`TestNonDisRES`.*`NonDisRES`"
+                @test_logs (:warn, msg) EMInp.create_single_node(node_type, "wind", args...)
+            end
+            n_ref = get_nodes(case)[1]
+            @test typeof(n) == typeof(n_ref)
+            @test all(
+                getproperty(n, f) == getproperty(n_ref, f)
+            for f ∈ fieldnames(typeof(n)) if f ≠ :profile)
+            @test all(EMRP.profile(n, t) == EMRP.profile(n_ref, t) for t ∈ 𝒯)
+        end
+    finally
+        delete!(EMInp.NODE_MAP, "TestNonDisRES")
+    end
+
+    @testset "Writing" begin
+        # Test that the node is written to input files and read again
+        # - EMInp.add_additional_fields!(map::OrderedDict{String,Any}, ::AbstractNonDisRES)
+        case, modeltype = ndr_case()
+        𝒯 = get_time_struct(case)
+        dir = mktempdir()
+        create_input_files(case, modeltype, dir; casename = "case_ndr")
+        case_inp, _ = setup_case(dir, OperationalModel, 𝒯, BaseCase("case_ndr"))
+        n = only(filter(n -> n.id == "wind", get_nodes(case_inp)))
+        n_ref = get_nodes(case)[1]
+        @test typeof(n) == typeof(n_ref)
+        @test capacity(n) == capacity(n_ref)
+        @test all(EMRP.profile(n, t) == EMRP.profile(n_ref, t) for t ∈ 𝒯)
+        @test opex_var(n) == opex_var(n_ref)
+        @test opex_fixed(n) == opex_fixed(n_ref)
+        @test outputs(n) == [power]
+        @test outputs(n, power) == 1
+        @test isempty(EMB.node_data(n))
+    end
+end

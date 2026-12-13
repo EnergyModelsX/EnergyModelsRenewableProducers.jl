@@ -1,0 +1,115 @@
+techs:
+  water_source:
+    type: RefSource
+    capacity: 0
+    OPEX_variable: 0
+    OPEX_fixed: 0
+    output:
+      water: 1
+
+  reservoir_up:
+    <<: *default_reservoir
+    level_inflow: 0.036
+  reservoir_down:
+    <<: *default_reservoir
+  hydro_gen_up:
+    <<: *default_generator
+  hydro_gen_down:
+    <<: *default_generator
+
+  hydro_pump:
+    type: HydroPump
+    capacity: 30
+    OPEX_variable: 0
+    OPEX_fixed: 0
+    resource_electricity: power
+    resource_water: water
+    pq_type: PqPoints
+    pq_power_level: [0.0, 0.5, 1.0]
+    pq_discharge_level: [0.0, 0.00144, 0.0024]
+    additional_data:
+
+  hydro_gate:
+    type: HydroGate
+    capacity: 0.072
+    OPEX_variable: 0
+    OPEX_fixed: 0
+    resource_water: water
+
+  ocean:
+    type: RefSink
+    capacity: 0
+    penalty_surplus: 0
+    penalty_deficit: 0
+    input:
+      water: 1
+
+  market_sell:
+    type: RefSink
+    capacity: 0
+    penalty_surplus: Default/time_series/surplus.csv
+    penalty_deficit: Default/time_series/deficit.csv
+    input:
+      power: 1
+
+  market_buy:
+    type: RefSource
+    capacity: 1000
+    OPEX_variable: Default/time_series/market_buy.csv
+    OPEX_fixed: 0
+    output:
+      power: 1
+
+  availability:
+    type: GenAvailability
+    resources: [power]
+
+links:
+  water_source-reservoir_up:
+    <<: *default_direct
+    from: water_source
+    to: reservoir_up
+  reservoir_up-hydro_gen_up:
+    <<: *default_direct
+    from: reservoir_up
+    to: hydro_gen_up
+  hydro_gen_up-reservoir_down:
+    <<: *default_direct
+    from: hydro_gen_up
+    to: reservoir_down
+  hydro_gen_up-availability:
+    <<: *default_direct
+    from: hydro_gen_up
+    to: availability
+  reservoir_up-hydro_gate:
+    <<: *default_direct
+    from: reservoir_up
+    to: hydro_gate
+  hydro_gate-reservoir_down:
+    <<: *default_direct
+    from: hydro_gate
+    to: reservoir_down
+  reservoir_down-hydro_gen_down:
+    <<: *default_direct
+    from: reservoir_down
+    to: hydro_gen_down
+  hydro_gen_down-ocean:
+    <<: *default_direct
+    from: hydro_gen_down
+    to: ocean
+  hydro_gen_down-availability:
+    <<: *default_direct
+    from: hydro_gen_down
+    to: availability
+  reservoir_down-hydro_pump:
+    <<: *default_direct
+    from: reservoir_down
+    to: hydro_pump
+  availability-hydro_pump:
+    <<: *default_direct
+    from: availability
+    to: hydro_pump
+  hydro_pump-reservoir_up:
+    <<: *default_direct
+    from: hydro_pump
+    to: reservoir_up

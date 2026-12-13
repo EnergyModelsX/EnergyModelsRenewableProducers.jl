@@ -1,5 +1,15 @@
 # Release notes
 
+## Version 0.7.4 (2026-12-13)
+
+### `EnergyModelsInputs` extension
+
+* Added the extension `EMInpExt` for reading the nodes and `ScheduleConstraint`s from input files of `EnergyModelsInputs` and writing them (requires `EnergyModelsInputs` v0.9), moved from `EnergyModelsInputs`.
+* `PQ_MAP` and `BAT_LIFE_MAP` moved into `EMInpExt`.
+* New optional field `battery_cycles_initial` for the initial usage of a `CycleLife`.
+* Subtypes of `AbstractNonDisRES` with the fields of a `NonDisRES` only require an entry in `NODE_MAP`.
+* `ScheduleConstraint`s are written so that they are read again, also without resource.
+
 ## Version 0.7.3 (2026-12-03)
 
 ### Check improvements

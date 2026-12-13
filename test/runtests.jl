@@ -1,4 +1,5 @@
 using EnergyModelsBase
+using EnergyModelsInputs
 using EnergyModelsInvestments
 using EnergyModelsRenewableProducers
 using EnergyModelsRecedingHorizon
@@ -8,6 +9,7 @@ using Test
 using TimeStruct
 
 const EMB = EnergyModelsBase
+const EMInp = EnergyModelsInputs
 const EMI = EnergyModelsInvestments
 const EMRP = EnergyModelsRenewableProducers
 const EMRH = EnergyModelsRecedingHorizon

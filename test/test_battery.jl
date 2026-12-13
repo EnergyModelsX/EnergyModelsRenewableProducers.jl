@@ -1413,3 +1413,96 @@ end
         end
     end
 end
+
+# Test that an `AbstractBattery` can be read from and written to input files
+@testset "Input processing" begin
+    # Battery lives of the tested batteries with their name and input data
+    cycle_data = Dict(
+        "battery_life_type" => "CycleLife",
+        "battery_life_cycles" => 900,
+        "battery_life_degradation" => 0.2,
+        "battery_life_stack_cost" => 2e5,
+    )
+    bat_lives = [
+        ("InfLife", InfLife(), Dict("battery_life_type" => "InfLife")),
+        ("CycleLife", CycleLife(900, 0.2, FixedProfile(2e5)), cycle_data),
+        (
+            "CycleLife with initial usage",
+            CycleLife(900, 0.2, FixedProfile(2e5), 300),
+            Dict(cycle_data..., "battery_cycles_initial" => 300),
+        ),
+    ]
+
+    @testset "Reading - $(nameof(bat_type)) - $(life_name)" for
+            bat_type ∈ bat_types, (life_name, bat_life, life_data) ∈ bat_lives
+        case, modeltype = bat_case(; bat_type, bat_life)
+        𝒯 = get_time_struct(case)
+        𝒯ᴵⁿᵛ = strategic_periods(𝒯)
+        case_data = EMInp.CaseData(𝒯, get_products(case), modeltype)
+
+        # Test that the node is created from the input data
+        # - EMInp.create_single_node(node_type::Type{Battery}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        # - EMInp.create_single_node(node_type::Type{ReserveBattery}, id, node_data::Dict, case_data::AbstractCaseData, storyline::AbstractStoryline, modeltype::EnergyModel)
+        node_data = Dict(
+            "type" => string(nameof(bat_type)),
+            "storage_behavior" => "CyclicStrategic",
+            "charge_parameters_type" => "StorCapOpexFixed",
+            "charge_capacity" => 20,
+            "charge_OPEX_fixed" => 0.5,
+            "level_parameters_type" => "StorCapOpexFixed",
+            "level_capacity" => 10,
+            "level_OPEX_fixed" => [1, 2],
+            "discharge_parameters_type" => "StorCapOpexFixed",
+            "discharge_capacity" => 1.5,
+            "discharge_OPEX_fixed" => 4,
+            "resource_stored" => "Power",
+            "input" => Dict("Power" => 0.8),
+            "output" => Dict("Power" => 0.5),
+            "reserve_up" => ["reserve up"],
+            "reserve_down" => ["reserve down"],
+            life_data...,
+        )
+        node_type = EMInp.NODE_MAP[node_data["type"]]
+        args = (node_data, case_data, BaseStoryline(), modeltype)
+        n = EMInp.create_single_node(node_type, "battery", args...)
+        n_ref = get_nodes(case)[2]
+        @test typeof(n) == typeof(n_ref)
+        @test all(
+            getproperty(n, f) == getproperty(n_ref, f)
+        for f ∈ fieldnames(typeof(n)) if f ≠ :level)
+        @test capacity(level(n)) == capacity(level(n_ref))
+        @test all(
+            opex_fixed(level(n), t_inv) == opex_fixed(level(n_ref), t_inv)
+        for t_inv ∈ 𝒯ᴵⁿᵛ)
+    end
+
+    @testset "Writing - $(nameof(bat_type)) - $(life_name)" for
+            bat_type ∈ bat_types, (life_name, bat_life, _) ∈ bat_lives
+        # Test that the node is written to input files and read again
+        # - EMInp.add_additional_fields!(map::OrderedDict{String,Any}, node::AbstractBattery)
+        case, modeltype = bat_case(; bat_type, bat_life)
+        𝒯 = get_time_struct(case)
+        𝒯ᴵⁿᵛ = strategic_periods(𝒯)
+        dir = mktempdir()
+        create_input_files(case, modeltype, dir; casename = "case_bat")
+        case_inp, _ = setup_case(dir, OperationalModel, 𝒯, BaseCase("case_bat"))
+        n = only(filter(n -> n.id == "battery", get_nodes(case_inp)))
+        n_ref = get_nodes(case)[2]
+        @test typeof(n) == typeof(n_ref)
+        @test charge(n) == charge(n_ref)
+        @test capacity(level(n)) == capacity(level(n_ref))
+        @test all(
+            opex_fixed(level(n), t_inv) == opex_fixed(level(n_ref), t_inv)
+        for t_inv ∈ 𝒯ᴵⁿᵛ)
+        @test discharge(n) == discharge(n_ref)
+        @test storage_resource(n) == power
+        @test inputs(n, power) == 0.8
+        @test outputs(n, power) == 0.5
+        @test EMRP.battery_life(n) == bat_life
+        if bat_type == ReserveBattery
+            @test EMRP.reserve_up(n) == [res_up]
+            @test EMRP.reserve_down(n) == [res_down]
+        end
+        @test isempty(EMB.node_data(n))
+    end
+end
